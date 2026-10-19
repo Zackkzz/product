@@ -1,0 +1,23 @@
+export type Phase = "library" | "history" | "differentials" | "examination" | "investigations" | "debrief";
+export type InferenceSource = "ollama" | "scripted" | "approved" | "fallback";
+export type Message = { role: "owner" | "student"; text: string; source?: InferenceSource };
+export type Differential = { diagnosis: string; evidence: string };
+export type Investigation = { id: string; label: string };
+export type InvestigationResult = Investigation & { result: string };
+export type Finding = { label: string; title: string; description: string };
+export type CaseData = {
+  id: string;
+  name: string;
+  species: string;
+  breed: string;
+  ageYears: number;
+  sex: string;
+  presentingConcern: string;
+  openingStatement: string;
+  suggestedQuestions: string[];
+  investigations: Investigation[];
+  inferenceModel: string;
+  inferenceMode: string;
+};
+export type Score = { total: number; max: number; indicators: { label: string; met: boolean }[] };
+export type Feedback = { score: Score; teachingPoint: string; teachingCaveat: string; personalizedFeedback: string; feedbackSource: InferenceSource };

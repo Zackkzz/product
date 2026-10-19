@@ -1,0 +1,67 @@
+# JavaScript dependencies and Next.js build output
+node_modules/
+.next/
+out/
+.vercel/
+*.tsbuildinfo
+
+# Python environments, packaging and caches (including nested uv projects)
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+# Existing training environment uses a custom name rather than .venv.
+/models/fine-tuning/fine-tuning/
+
+# Application test reports and coverage
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+coverage/
+.coverage
+.coverage.*
+htmlcov/
+
+# Local credentials; keep non-secret setup examples
+.env
+.env.*
+!.env.example
+
+# W&B run data, local Weave caches and notebook checkpoints
+# Do not ignore weave/: tests/weave/ contains source code and a uv project.
+wandb/
+.weave/
+.ipynb_checkpoints/
+*.log
+
+# Model weights and generated Ollama/Unsloth export storage
+# Keep Modelfile, metadata, training code and model documentation visible.
+/models/**/*.gguf
+/models/**/*.safetensors
+/models/**/*.bin
+/models/**/*.pt
+/models/**/*.pth
+/models/**/*.ckpt
+/models/**/blobs/
+/models/**/manifests/
+/models/**/manifests-v2/
+/models/**/.studio_links/
+/artifacts/
+
+# Existing project policy: local datasets and agent instructions stay untracked
+/dataset/
+/agents/
+
+# macOS and editor temporary files; shared .vscode/settings.json stays visible
+.DS_Store
+._*
+*.swp
+*.swo
+*~

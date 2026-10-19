@@ -1,0 +1,21 @@
+[project]
+name = "experiment"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "ZackMac", email = "zackzeng1@outlook.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "ollama>=0.6.3",
+    "wandb>=0.31.0",
+    "weave>=0.53.12",
+]
+
+[project.scripts]
+weave = "weave:main"
+
+[build-system]
+requires = ["uv_build>=0.12.21,<0.13.0"]
+build-backend = "uv_build"

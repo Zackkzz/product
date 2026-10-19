@@ -1,0 +1,4 @@
+{
+  "base_model": "unsloth/Qwen3.5-9B",
+  "source_checkpoint": "/Users/guangsizeng/.unsloth/studio/outputs/unsloth_Qwen3.5-9B_1792136079"
+}
