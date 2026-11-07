@@ -1,0 +1,38 @@
+{
+  "sources": {
+    "backend/owner_prompt.py": "83d02d31090a13a84275aa5ab1988bf2f861f5b2c3229dfa221fbdec3c9ab37d",
+    "backend/model_client.py": "cc41834c651b26a2d22a05e4ad22ab8d398b5f8c52bc95344a413b491b9ac0a4",
+    "backend/cases.py": "bc6e31e8071da3716160360d4bdfe74623d9e1eafb80e14bacdb02b6b49a1d47",
+    "backend/server.py": "ed2827bbbc53a830bf4f69af767dfb59d9d59aa770b3f31b37b0970e50a7bd2f",
+    "evals/runner.py": "63badbf0f847c7761b3f666b8d8124257578d0fbbc8ba75ddca85c53db16f6d7",
+    "evals/semantic.py": "96e79e18b5b1298e13fa6d71db450be5ae31ca9322b0e7cbf4a12517af56a542",
+    "evals/study.py": "8cfabd79fafbef7745850c159ae521278180a0a961494852a10e968b6e909863",
+    "evals/study_run.py": "8f9e6361e1c18b5db5be0ee61032eaece974bb1662499bd55793a1aae6fa3abb",
+    "evals/study_audit.py": "c16b89d1d03a77023a9164a5f33f3993ea7a12eed4dc3d92a8876329c5d33d47",
+    "evals/study_report.py": "c32bd4f4ea2f004dfc21b52dc92c436c9547e8f3633b2ba136dedb1e6d74d072"
+  },
+  "suites": {
+    "development.json": "f14394af13c52b37a4ada4752fa4b53e1d75aa32febc08d10c66213efe9ca8e2",
+    "validation.json": "cf091ea06e7defc9119e7a64523e40069fbc4d9d14239f3a9eec6cd577840d7c",
+    "final.json": "f84db21b57e00c53a9a14782977180522306922d6870c9268ac8c48374869d63",
+    "grader-calibration.json": "3470f7226d0aaf4e23c77d6caa987298b3d25ff61061f1fd0a6969f7294afedd",
+    "grader-calibration-challenge.json": "8d9816e2f51c76fd50819b586451fb8f23f5cd71e6b1952e33f82452ac9acf7c",
+    "grader-audit.json": "812f8537d77656d0760ae6e042d539a7dc857f02f33a6092f899ad2c17f25578"
+  },
+  "generator_model": "scx-gpt-oss-120b",
+  "judge_model": "scx-gemma-4-31B-it",
+  "gateway": "https://lllm.cs3110.cse.academy/v1/chat/completions",
+  "judge_definition": "69632d0b447086057244ffac108bdbc21e45a78e4a0a2dadac168408b1fe9aa0",
+  "generation_temperature": 0.2,
+  "generation_max_tokens": 1000,
+  "judge_temperature": 0,
+  "judge_max_tokens": 1000,
+  "samples_per_question_per_variant": 1,
+  "automatic_retries": 0,
+  "concurrent_scenarios": 3,
+  "human_review_complete": false,
+  "clinical_validation_complete": false,
+  "primary_metric": "all_required_assertions_passed_per_attempt",
+  "grader_audit_rule": "Report confusion matrix and grading errors unchanged; no clinical or human-validation claim.",
+  "comparison": "paired by case family; all failures retained"
+}

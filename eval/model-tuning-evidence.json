@@ -1,0 +1,191 @@
+{
+  "inspection_date": "2026-11-04",
+  "training_checkpoint": "/Users/guangsizeng/.unsloth/studio/outputs/unsloth_Qwen3.5-9B_1792136079",
+  "sources": {
+    "/Users/guangsizeng/.unsloth/studio/outputs/unsloth_Qwen3.5-9B_1792136079/checkpoint-30/trainer_state.json": "dac8dbfaa08f7bf4a1da492d3bbd2bcaeba57bff6d548b5633338423d61c809a",
+    "/Users/guangsizeng/.unsloth/studio/outputs/unsloth_Qwen3.5-9B_1792136079/adapter_config.json": "6e873e2cb1bafa0ea8074da905774d59d5be85c0aee17bdeb41a2efcf2d691ae",
+    "dataset/v1/manifest.json": "4b3267a27c461f9fdb422b0b9fd617814294478c795e6e0bb3edb28bd22d5d0c",
+    "models/fine-tuning/v1/export_metadata.json": "4d1df5ea3fd4d717350e1da3b9721021fbc2fb1addc5de076d6973d0917fedd5"
+  },
+  "configuration": {
+    "fine_tune_type": "lora",
+    "peft_type": "LORA",
+    "base_model_name_or_path": "unsloth/Qwen3.5-9B",
+    "learning_rate": 0.0002,
+    "max_steps": 30,
+    "max_seq_length": 2048,
+    "use_cce": true,
+    "num_layers": 32,
+    "rank": 16,
+    "scale": 1.0,
+    "dropout": 0.0,
+    "base_model_commit_hash": "005429cee5cb648998cf2b70eebdd83175989c9a",
+    "requires_unsloth_mlx_runtime_quantization": false
+  },
+  "dataset": {
+    "review_status": "synthetic_unreviewed_v1",
+    "supplied_train_records": 600,
+    "supplied_validation_records": 200,
+    "repository_split_counts": {
+      "train": {
+        "families": 30,
+        "cases": 60,
+        "examples": 600,
+        "species": {
+          "dog": 18,
+          "cat": 12
+        }
+      },
+      "validate": {
+        "families": 10,
+        "cases": 20,
+        "examples": 200,
+        "species": {
+          "dog": 6,
+          "cat": 4
+        }
+      },
+      "heldout": {
+        "families": 10,
+        "cases": 20,
+        "examples": 200,
+        "species": {
+          "dog": 6,
+          "cat": 4
+        }
+      }
+    },
+    "uploaded_files_byte_match_repository": true,
+    "train_sha256": "90a6c83730a2b2aa9c14c3ae6aa654bf2b39f27ecb0b2c77a6d30ab8263c73d8",
+    "validation_sha256": "d5982627cd066c51b54f5a3ee95074ab15109cbea3e526d63c32619ed376a1f8",
+    "provenance_log": "/Users/guangsizeng/.unsloth/studio/logs/server/server-20261016-172022-pid4962.log",
+    "training_upload": "e9a252f7ec1e4bb586a2b473d6c583f7_owner_dialogue.jsonl",
+    "validation_upload": "2f985ef6cba4421bb6032c16d53007d9_owner_dialogue.jsonl",
+    "local_export_split_checks": {
+      "train_validate": {
+        "shared_families": 0,
+        "exact_prompt_completion_overlap": 0
+      },
+      "train_heldout": {
+        "shared_families": 0,
+        "exact_prompt_completion_overlap": 0
+      },
+      "validate_heldout": {
+        "shared_families": 0,
+        "exact_prompt_completion_overlap": 0
+      }
+    }
+  },
+  "global_step": 30,
+  "epoch": 0.4,
+  "train_loss": [
+    1.8136857748031616,
+    1.5883866548538208,
+    1.7403289079666138,
+    1.5408858060836792,
+    1.206163763999939,
+    0.5758440494537354,
+    0.6923115253448486,
+    0.4854564964771271,
+    0.3810419738292694,
+    0.3224266767501831,
+    0.44038498401641846,
+    0.39404532313346863,
+    0.3431965112686157,
+    0.24492871761322021,
+    0.23987475037574768,
+    0.15857326984405518,
+    0.12254201620817184,
+    0.22569602727890015,
+    0.20369493961334229,
+    0.08410684764385223,
+    0.11449290066957474,
+    0.053274769335985184,
+    0.07184090465307236,
+    0.04262925311923027,
+    0.04679131507873535,
+    0.051725585013628006,
+    0.03462759777903557,
+    0.04250138998031616,
+    0.07806970924139023,
+    0.023252738639712334
+  ],
+  "eval_history": [
+    {
+      "eval_loss": 1.5999828577041626,
+      "eval_perplexity": 4.952947518775744,
+      "epoch": 0.04,
+      "step": 3
+    },
+    {
+      "eval_loss": 0.5862500667572021,
+      "eval_perplexity": 1.7972362472716066,
+      "epoch": 0.08,
+      "step": 6
+    },
+    {
+      "eval_loss": 0.44953346252441406,
+      "eval_perplexity": 1.5675806797329124,
+      "epoch": 0.12,
+      "step": 9
+    },
+    {
+      "eval_loss": 0.28936928510665894,
+      "eval_perplexity": 1.3355848490653086,
+      "epoch": 0.16,
+      "step": 12
+    },
+    {
+      "eval_loss": 0.18305304646492004,
+      "eval_perplexity": 1.2008781087297367,
+      "epoch": 0.2,
+      "step": 15
+    },
+    {
+      "eval_loss": 0.1273716390132904,
+      "eval_perplexity": 1.1358390614607385,
+      "epoch": 0.24,
+      "step": 18
+    },
+    {
+      "eval_loss": 0.08962678909301758,
+      "eval_perplexity": 1.0937660021207012,
+      "epoch": 0.28,
+      "step": 21
+    },
+    {
+      "eval_loss": 0.06606322526931763,
+      "eval_perplexity": 1.0682942582230066,
+      "epoch": 0.32,
+      "step": 24
+    },
+    {
+      "eval_loss": 0.052900031208992004,
+      "eval_perplexity": 1.0543242403312127,
+      "epoch": 0.36,
+      "step": 27
+    },
+    {
+      "eval_loss": 0.0478166900575161,
+      "eval_perplexity": 1.048978349538307,
+      "epoch": 0.4,
+      "step": 30
+    }
+  ],
+  "derived": {
+    "train_loss_first_step": 1.8136857748031616,
+    "train_loss_last_step": 0.023252738639712334,
+    "eval_loss_first_logged_step": 3,
+    "eval_loss_first_logged": 1.5999828577041626,
+    "eval_loss_last_step": 30,
+    "eval_loss_last": 0.0478166900575161,
+    "eval_loss_relative_reduction": 0.9701142485200567
+  },
+  "limitations": [
+    "No step-zero base-model evaluation loss in this checkpoint.",
+    "Training/validation loss is not clinical or behavioural accuracy.",
+    "No controlled Qwen base-versus-adapter behavioural comparison located.",
+    "GPT-OSS prompt comparisons are a separate experiment on a different model.",
+    "Supplied split files verified; no independent audit of runtime preprocessing or teacher labels."
+  ]
+}

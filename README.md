@@ -2,24 +2,27 @@
 
 A veterinary clinical consultation prototype: interview a fictional owner, record differentials, inspect fixed examination and investigation findings, and review formative feedback.
 
-The current application uses a Next.js/React frontend and a Python API. Ollama provides optional local-model dialogue; scripted mode supports development and automated tests without a model. Authentication, database persistence and clinically reviewed cases are not implemented.
+The current application uses a Next.js/React frontend and a Python API. The course LiteLLM gateway routes owner dialogue, coverage analysis and personalized feedback using case-specific Markdown memories. The library contains 20 fictional cases. Authentication, database persistence and clinically reviewed cases are not implemented.
 
 ## Run locally
 
-Use Node.js 20.9 or newer, Python 3.9 or newer, and `uv`.
+Use Node.js 20.9 or newer and `uv`. Local voice uses its own Python 3.11–3.12 environment.
 
 ```sh
 npm install
 uv sync --project backend --locked
+cp .env.example .env.local
+# Set LITELLM_API_KEY and LITELLM_BASE_URL in .env.local.
+npm run voice:setup
 ```
 
-For a deterministic preview without downloading a model:
+Start local voice, the Python API, and the frontend together:
 
 ```sh
-VETSIM_INFERENCE_MODE=scripted npm run prototype
+npm run product
 ```
 
-Open [the consultation prototype](http://localhost:3000/prototype). For local Ollama inference and configuration details, read [PROTOTYPE.md](docs/PROTOTYPE.md). The [.env.example](.env.example) file documents the supported variables; export them in your shell because the Python launcher does not load dotenv files.
+Open [VetSim](http://127.0.0.1:3000/) and choose **Explore cases** to enter the [case library](http://127.0.0.1:3000/prototype). `npm run frontend` starts only Next.js. See [HYBRID.md](docs/HYBRID.md) for model settings, local speech setup, commands and runtime boundaries. `npm run product` loads `.env.local`; exported variables take precedence. Voice model downloads happen only during `voice:setup`.
 
 ## Verify an implementation
 
@@ -34,13 +37,15 @@ The complete check runs TypeScript, pytest and Playwright sequentially. See [TES
 
 | Location | Responsibility |
 | --- | --- |
-| `app/` | Next.js pages and layouts; `/prototype` composes the consultation feature |
+| `app/` | Next.js pages and layouts; `/` is the entrance and `/prototype` composes the consultation feature |
 | `features/consultation/` | Consultation UI, browser-safe contracts and API requests |
-| `backend/` | Current Python API, Ollama client and pytest checks |
+| `knowledge/` | Twenty case memories, owner boundaries and private stage-specific clinical records |
+| `backend/` | Python API, LiteLLM gateway client and pytest checks |
 | `tests/` | Playwright configuration and browser workflows in `e2e/` |
 | `dataset/v1/` | Unreviewed synthetic cases and train/validate/heldout dialogue exports |
 | `examples/colab/` | Optional LoRA training demonstration and matching sample data |
-| `scripts/` | Development launcher |
+| `scripts/` | Development launchers |
+| `voice/` | Local Whisper transcription and Kokoro MLX speech runtime |
 | `agents/` | Project agent instructions and engineering workflow references |
 | `docs/` | Product proposal, prototype and testing guides, architecture and workflow references |
 

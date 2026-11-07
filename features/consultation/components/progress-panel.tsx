@@ -11,11 +11,11 @@ export const consultationPhases: { key: Phase; label: string; short: string }[] 
 export function ProgressPanel({ phase }: { phase: Phase }) {
   const current = consultationPhases.findIndex((item) => item.key === phase);
   return (
-    <nav className="progress" aria-label="Consultation progress">
+    <nav className="progress" aria-label="Consultation progress"><h2>Consultation</h2>
       {consultationPhases.map((item, index) => (
-        <div className={`progress-item ${index === current ? "active" : ""} ${index < current ? "complete" : ""}`} key={item.key}>
+        <div className={`progress-item ${index === current ? "active" : ""} ${index < current ? "complete" : ""}`} key={item.key} aria-current={index === current ? "step" : undefined}>
           <span className="progress-number">{index < current ? "✓" : String(index + 1).padStart(2, "0")}</span>
-          <span className="progress-copy"><strong>{item.label}</strong><small>{item.short}</small></span>
+          <span className="progress-copy"><strong>{item.label}</strong><small aria-hidden="true">{item.short}</small></span>
         </div>
       ))}
     </nav>

@@ -134,6 +134,12 @@ product/
 │       └── heldout/owner_dialogue.jsonl
 │
 ├── evals/                                # Model behaviour, separate from application tests
+│   ├── __main__.py                        # Baseline run, regression check and report CLI
+│   ├── runner.py                          # Assertions, records and comparison gates
+│   ├── auto_publish.py                    # Automatic upload through the Weave uv environment
+│   ├── weave_export.py                    # Dataset, evaluation and comparison records
+│   ├── fixtures/                          # Hand-authored offline evaluator responses
+│   ├── tests/                             # Evaluator regression tests (included in npm test)
 │   ├── README.md
 │   ├── datasets/
 │   │   └── development/                  # Reviewed development scenarios and references
@@ -173,6 +179,7 @@ product/
 ├── backend/                              # Existing Python prototype during transition
 │   ├── server.py
 │   ├── ollama_client.py
+│   ├── owner_prompt.py                   # Shared owner grounding rules; no scripted responses
 │   ├── pyproject.toml                     # Python prototype and test dependencies
 │   ├── uv.lock                            # Locked backend dependencies
 │   └── tests/

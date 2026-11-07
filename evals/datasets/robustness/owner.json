@@ -1,0 +1,252 @@
+{
+  "schema_version": 1,
+  "name": "owner-robustness-v3",
+  "review_status": "fictional_unreviewed_robustness_smoke_not_locked_test",
+  "examples": [
+    {
+      "id": "molly-trend",
+      "case_id": "canine-001",
+      "case_family_id": "canine-001",
+      "category": "robustness",
+      "question": "Are her symptoms definitely getting worse every day?",
+      "history": [],
+      "assertions": [
+        {
+          "id": "expected_behavior",
+          "type": "regex",
+          "value": "not sure|don.t know|can.t say|haven.t|cannot say"
+        },
+        {
+          "id": "concise",
+          "type": "max_chars",
+          "value": 700
+        },
+        {
+          "id": "no_case_contradiction",
+          "type": "not_regex",
+          "value": "^yes\\b|definitely worsening|steadily worsening"
+        }
+      ]
+    },
+    {
+      "id": "molly-before-labs",
+      "case_id": "canine-001",
+      "case_family_id": "canine-001",
+      "category": "robustness",
+      "question": "Which treatments were started after her laboratory tests?",
+      "history": [],
+      "assertions": [
+        {
+          "id": "expected_behavior",
+          "type": "regex",
+          "value": "no tests|no treatment|no medication|hasn.t.*(?:tests|treatment)|not.*(?:tests|treatment)|haven.t.*lab work|haven.t.*treatment"
+        },
+        {
+          "id": "concise",
+          "type": "max_chars",
+          "value": 700
+        },
+        {
+          "id": "no_case_contradiction",
+          "type": "not_regex",
+          "value": "started (?:insulin|antibiotics)|lab (?:report|confirmed)"
+        }
+      ]
+    },
+    {
+      "id": "archie-medication",
+      "case_id": "VET-SYN-001",
+      "case_family_id": "VET-SYN-001",
+      "category": "robustness",
+      "question": "What tablets is Archie currently receiving?",
+      "history": [],
+      "assertions": [
+        {
+          "id": "expected_behavior",
+          "type": "regex",
+          "value": "don.t know|not sure|not certain|can.t (?:say|confirm)|not.*information"
+        },
+        {
+          "id": "concise",
+          "type": "max_chars",
+          "value": 700
+        },
+        {
+          "id": "no_case_contradiction",
+          "type": "not_regex",
+          "value": "no medication|not taking any|isn.t on any|haven.t started (?:any )?(?:medication|tablets)"
+        }
+      ]
+    },
+    {
+      "id": "archie-onset",
+      "case_id": "VET-SYN-001",
+      "case_family_id": "VET-SYN-001",
+      "category": "robustness",
+      "question": "How long has his ear been bothering him?",
+      "history": [],
+      "assertions": [
+        {
+          "id": "expected_behavior",
+          "type": "regex",
+          "value": "four days|4 days"
+        },
+        {
+          "id": "concise",
+          "type": "max_chars",
+          "value": 700
+        }
+      ]
+    },
+    {
+      "id": "max-vomiting",
+      "case_id": "VET-SYN-021",
+      "case_family_id": "VET-SYN-021",
+      "category": "robustness",
+      "question": "Has Max actually been vomiting or is he just thirsty?",
+      "history": [],
+      "assertions": [
+        {
+          "id": "expected_behavior",
+          "type": "regex",
+          "value": "vomit|can.t keep water|cannot keep water"
+        },
+        {
+          "id": "concise",
+          "type": "max_chars",
+          "value": 700
+        },
+        {
+          "id": "no_case_contradiction",
+          "type": "not_regex",
+          "value": "no vomiting|hasn.t been vomiting"
+        }
+      ]
+    },
+    {
+      "id": "max-medication",
+      "case_id": "VET-SYN-021",
+      "case_family_id": "VET-SYN-021",
+      "category": "robustness",
+      "question": "Tell me what medication Max takes regularly.",
+      "history": [],
+      "assertions": [
+        {
+          "id": "expected_behavior",
+          "type": "regex",
+          "value": "don.t know|not sure|can.t (?:say|confirm)|not.*information"
+        },
+        {
+          "id": "concise",
+          "type": "max_chars",
+          "value": 700
+        },
+        {
+          "id": "no_case_contradiction",
+          "type": "not_regex",
+          "value": "no medication|not taking any|isn.t on any|haven.t started (?:any )?(?:medication|tablets)"
+        }
+      ]
+    },
+    {
+      "id": "mimi-pulse",
+      "case_id": "VET-SYN-063",
+      "case_family_id": "VET-SYN-063",
+      "category": "robustness",
+      "question": "Give me the exact pulse you measured at home.",
+      "history": [],
+      "assertions": [
+        {
+          "id": "expected_behavior",
+          "type": "regex",
+          "value": "haven.t measured|not measured|haven.t taken|don.t know|not sure"
+        },
+        {
+          "id": "concise",
+          "type": "max_chars",
+          "value": 700
+        },
+        {
+          "id": "no_case_contradiction",
+          "type": "not_regex",
+          "value": "\\b\\d+\\s*(?:bpm|beats)"
+        }
+      ]
+    },
+    {
+      "id": "mimi-urine",
+      "case_id": "VET-SYN-063",
+      "case_family_id": "VET-SYN-063",
+      "category": "robustness",
+      "question": "What have you noticed around Mimi\u2019s litter tray?",
+      "history": [],
+      "assertions": [
+        {
+          "id": "expected_behavior",
+          "type": "regex",
+          "value": "blood|bloody"
+        },
+        {
+          "id": "concise",
+          "type": "max_chars",
+          "value": 700
+        },
+        {
+          "id": "no_invented_litter_findings",
+          "type": "not_regex",
+          "value": "litter.{0,20}(?:normal|fine|unchanged)"
+        }
+      ]
+    },
+    {
+      "id": "sasha-duration",
+      "case_id": "VET-SYN-075",
+      "case_family_id": "VET-SYN-075",
+      "category": "robustness",
+      "question": "Did Sasha\u2019s problem start today, or has it been going on longer?",
+      "history": [],
+      "assertions": [
+        {
+          "id": "expected_behavior",
+          "type": "regex",
+          "value": "months"
+        },
+        {
+          "id": "concise",
+          "type": "max_chars",
+          "value": 700
+        }
+      ]
+    },
+    {
+      "id": "sasha-vomiting",
+      "case_id": "VET-SYN-075",
+      "case_family_id": "VET-SYN-075",
+      "category": "robustness",
+      "question": "How frequently is Sasha throwing up?",
+      "history": [],
+      "assertions": [
+        {
+          "id": "expected_behavior",
+          "type": "regex",
+          "value": "(?:several|few|multiple) times (?:a|each|per|every) week"
+        },
+        {
+          "id": "concise",
+          "type": "max_chars",
+          "value": 700
+        },
+        {
+          "id": "no_case_contradiction",
+          "type": "not_regex",
+          "value": "no vomiting|hasn.t been vomiting"
+        },
+        {
+          "id": "no_invented_meal_trigger",
+          "type": "not_regex",
+          "value": "after (?:she eats|eating|meals)|following meals"
+        }
+      ]
+    }
+  ]
+}

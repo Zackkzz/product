@@ -1,0 +1,67 @@
+{
+  "currency": "USD",
+  "status": "Course activity rates supplied by user screenshot; illustrative workload; remote LLM API costs only",
+  "checked_on": "2026-11-04",
+  "prices_per_million_tokens": {
+    "gpt-oss-120b": {
+      "input": 0.22,
+      "output": 0.71
+    },
+    "gemma-4-31B-it": {
+      "input": 0.39,
+      "output": 1.17
+    },
+    "MiniMax-M2.7": {
+      "input": 0.62,
+      "output": 2.3
+    },
+    "Meta-Llama-3.3-70B-Instruct": {
+      "input": 0.68,
+      "output": 1.4
+    }
+  },
+  "tasks": [
+    {
+      "task": "owner",
+      "calls": 20,
+      "input_tokens_per_call": 4000,
+      "billed_output_tokens_per_call": 150,
+      "current_model": "gpt-oss-120b"
+    },
+    {
+      "task": "coverage",
+      "calls": 1,
+      "input_tokens_per_call": 6000,
+      "billed_output_tokens_per_call": 1000,
+      "current_model": "gpt-oss-120b"
+    },
+    {
+      "task": "feedback",
+      "calls": 1,
+      "input_tokens_per_call": 6500,
+      "billed_output_tokens_per_call": 200,
+      "current_model": "gemma-4-31B-it"
+    }
+  ],
+  "consultation_volumes": [
+    1,
+    1000,
+    10000
+  ],
+  "retry_multipliers": [
+    1,
+    1.05,
+    1.1
+  ],
+  "excluded": [
+    "local voice models and local compute",
+    "tax",
+    "gateway markups or course subsidies",
+    "cache discounts",
+    "web hosting and support",
+    "educator/content costs"
+  ],
+  "voice_scope": "Kokoro-82M and Faster Whisper remain in the product architecture but are excluded from the price comparison; no local price or zero-cost assumption.",
+  "price_source": "User screenshot, section 4.4 Estimate request cost, supplied 4 November 2026; USD per one million tokens for this activity, not independently verified retail prices",
+  "cost_scope": "Remote text LLM API only. Local voice models and all local compute costs are excluded."
+}

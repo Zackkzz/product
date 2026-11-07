@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./styles.css";
+import "@/features/entrance/entrance.css";
 
 export const metadata: Metadata = {
   title: "VetSim — clinical consultation prototype",

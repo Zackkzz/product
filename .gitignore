@@ -1,6 +1,7 @@
 # JavaScript dependencies and Next.js build output
 node_modules/
 .next/
+.next-*/
 out/
 .vercel/
 *.tsbuildinfo
@@ -41,6 +42,11 @@ wandb/
 .ipynb_checkpoints/
 *.log
 
+# Evaluation sidecars can be written next to runs outside /artifacts/.
+*.checkpoint.jsonl
+*.jsonl.summary.json
+*.weave.json
+
 # Model weights and generated Ollama/Unsloth export storage
 # Keep Modelfile, metadata, training code and model documentation visible.
 /models/**/*.gguf
@@ -65,3 +71,4 @@ wandb/
 *.swp
 *.swo
 *~
+/.impeccable

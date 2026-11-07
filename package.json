@@ -2,12 +2,21 @@
   "name": "vet-clinical-simulator-prototype",
   "private": true,
   "scripts": {
+    "product": "uv run --project backend --locked python scripts/product.py",
+    "frontend": "next dev --hostname 127.0.0.1",
+    "ollama": "bash scripts/ollama.sh",
     "prototype": "uv run --project backend --locked python scripts/prototype.py",
     "build": "next build",
     "typecheck": "tsc --noEmit",
-    "test": "uv run --project backend --locked python -m pytest backend/tests",
+    "test": "uv run --project backend --locked python -m pytest backend/tests evals/tests",
     "test:e2e": "playwright test --config tests/playwright.config.ts",
-    "test:all": "npm run typecheck && npm test && npm run test:e2e"
+    "test:all": "npm run typecheck && npm test && npm run test:e2e",
+    "voice:setup": "uv run --project voice --locked python voice/setup_models.py",
+    "voice": "uv run --project voice --locked python voice/service.py",
+    "eval:run": "uv run --project backend --locked python -m evals run",
+    "eval:check": "uv run --project backend --locked python -m evals check",
+    "eval:report": "uv run --project backend --locked python -m evals report",
+    "eval:publish": "uv run --project tests/weave --locked python -m evals publish"
   },
   "dependencies": {
     "next": "16.2.6",

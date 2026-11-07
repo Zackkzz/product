@@ -18,15 +18,18 @@ def model_name():
     return os.environ.get("OLLAMA_MODEL", DEFAULT_MODEL)
 
 
-def chat(messages, *, max_tokens=160, temperature=0.2):
+def chat(messages, *, max_tokens=160, temperature=0.2, json_output=False):
     """Send one non-streaming chat request to the local Ollama service."""
-    body = json.dumps({
+    payload = {
         "model": model_name(),
         "messages": messages,
         "stream": False,
         "think": False,
         "options": {"temperature": temperature, "num_predict": max_tokens},
-    }).encode("utf-8")
+    }
+    if json_output:
+        payload["format"] = "json"
+    body = json.dumps(payload).encode("utf-8")
     request = Request(OLLAMA_URL, data=body, headers={"Content-Type": "application/json"})
     try:
         with urlopen(request, timeout=120) as response:

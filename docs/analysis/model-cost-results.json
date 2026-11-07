@@ -1,0 +1,68 @@
+{
+  "currency": "USD",
+  "status": "Course activity rates supplied by user screenshot; illustrative workload; remote LLM API costs only",
+  "cost_scope": "Remote text LLM API only. Local voice models and all local compute costs are excluded.",
+  "scenarios": {
+    "current_mix": {
+      "api_by_task": {
+        "owner": "0.01973",
+        "coverage": "0.00203",
+        "feedback": "0.002769"
+      },
+      "api_per_consultation": "0.024529",
+      "total_per_consultation": "0.024529",
+      "total_by_volume": {
+        "1": "0.024529",
+        "1000": "24.529000",
+        "10000": "245.290000"
+      },
+      "api_retry_sensitivity_per_consultation": {
+        "1": "0.024529",
+        "1.05": "0.02575545",
+        "1.1": "0.0269819"
+      }
+    },
+    "all_gpt_oss": {
+      "api_by_task": {
+        "owner": "0.01973",
+        "coverage": "0.00203",
+        "feedback": "0.001572"
+      },
+      "api_per_consultation": "0.023332",
+      "total_per_consultation": "0.023332",
+      "total_by_volume": {
+        "1": "0.023332",
+        "1000": "23.332000",
+        "10000": "233.320000"
+      },
+      "api_retry_sensitivity_per_consultation": {
+        "1": "0.023332",
+        "1.05": "0.02449860",
+        "1.1": "0.0256652"
+      },
+      "current_minus_baseline_per_consultation": "0.001197",
+      "current_minus_baseline_percent": "5.130293159609120521172638400"
+    },
+    "all_gemma": {
+      "api_by_task": {
+        "owner": "0.03471",
+        "coverage": "0.00351",
+        "feedback": "0.002769"
+      },
+      "api_per_consultation": "0.040989",
+      "total_per_consultation": "0.040989",
+      "total_by_volume": {
+        "1": "0.040989",
+        "1000": "40.989000",
+        "10000": "409.890000"
+      },
+      "api_retry_sensitivity_per_consultation": {
+        "1": "0.040989",
+        "1.05": "0.04303845",
+        "1.1": "0.0450879"
+      },
+      "current_minus_baseline_per_consultation": "-0.016460",
+      "current_minus_baseline_percent": "-40.15711532362341115909146356"
+    }
+  }
+}

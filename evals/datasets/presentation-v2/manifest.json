@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "review_status": "synthetic_unreviewed",
+  "source_sha256": "b203eb1100c62d0de11a887be54878cec54db400cff3f3cd414607865b119a52",
+  "exposed_families_forced_to_development": [
+    "VET-FAM-001",
+    "VET-FAM-002",
+    "VET-FAM-004",
+    "VET-FAM-006",
+    "VET-FAM-008",
+    "VET-FAM-010",
+    "VET-FAM-011",
+    "VET-FAM-012",
+    "VET-FAM-013",
+    "VET-FAM-014",
+    "VET-FAM-032",
+    "VET-FAM-033",
+    "VET-FAM-035",
+    "VET-FAM-037",
+    "VET-FAM-038",
+    "VET-FAM-039",
+    "VET-FAM-040",
+    "VET-FAM-041",
+    "VET-FAM-044"
+  ],
+  "splits": {
+    "development": {
+      "families": [
+        "VET-FAM-001",
+        "VET-FAM-002",
+        "VET-FAM-003",
+        "VET-FAM-004",
+        "VET-FAM-005",
+        "VET-FAM-006",
+        "VET-FAM-008",
+        "VET-FAM-010",
+        "VET-FAM-011",
+        "VET-FAM-012",
+        "VET-FAM-013",
+        "VET-FAM-014",
+        "VET-FAM-015",
+        "VET-FAM-016",
+        "VET-FAM-022",
+        "VET-FAM-025",
+        "VET-FAM-027",
+        "VET-FAM-028",
+        "VET-FAM-032",
+        "VET-FAM-033",
+        "VET-FAM-035",
+        "VET-FAM-037",
+        "VET-FAM-038",
+        "VET-FAM-039",
+        "VET-FAM-040",
+        "VET-FAM-041",
+        "VET-FAM-043",
+        "VET-FAM-044",
+        "VET-FAM-046",
+        "VET-FAM-047"
+      ],
+      "scenarios": 300,
+      "suite_hash": "f14394af13c52b37a4ada4752fa4b53e1d75aa32febc08d10c66213efe9ca8e2"
+    },
+    "validation": {
+      "families": [
+        "VET-FAM-009",
+        "VET-FAM-019",
+        "VET-FAM-023",
+        "VET-FAM-024",
+        "VET-FAM-029",
+        "VET-FAM-030",
+        "VET-FAM-031",
+        "VET-FAM-034",
+        "VET-FAM-036",
+        "VET-FAM-042"
+      ],
+      "scenarios": 100,
+      "suite_hash": "cf091ea06e7defc9119e7a64523e40069fbc4d9d14239f3a9eec6cd577840d7c"
+    },
+    "final": {
+      "families": [
+        "VET-FAM-007",
+        "VET-FAM-017",
+        "VET-FAM-018",
+        "VET-FAM-020",
+        "VET-FAM-021",
+        "VET-FAM-026",
+        "VET-FAM-045",
+        "VET-FAM-048",
+        "VET-FAM-049",
+        "VET-FAM-050"
+      ],
+      "scenarios": 100,
+      "suite_hash": "f84db21b57e00c53a9a14782977180522306922d6870c9268ac8c48374869d63"
+    }
+  },
+  "family_review_complete": false,
+  "human_grader_validation_complete": false,
+  "templates_shared_across_splits": true
+}
