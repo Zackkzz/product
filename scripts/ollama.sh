@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start the local inference service used by backend/ollama_client.py.
+# Start a local model for standalone Ollama experiments.
 set -euo pipefail
 
 if ! command -v ollama >/dev/null 2>&1; then
@@ -7,13 +7,13 @@ if ! command -v ollama >/dev/null 2>&1; then
   exit 1
 fi
 
-# The backend currently uses this fixed localhost address.
+# Keep the experimental service on loopback.
 export OLLAMA_HOST=127.0.0.1:11434
 model="${OLLAMA_MODEL:-qwen3.5:9b}"
 server_pid=""
 
-if [[ "${1:-}" != "" && "${1:-}" != "--product" ]] || (( $# > 1 )); then
-  echo "Usage: $0 [--product]" >&2
+if (( $# != 0 )); then
+  echo "Usage: $0" >&2
   exit 2
 fi
 
@@ -58,15 +58,8 @@ fi
 
 echo "Loading $model..."
 ollama run "$model" "" --keepalive 30m </dev/null
-echo "Ready: $model is available to the backend at http://$OLLAMA_HOST."
-
-if [[ "${1:-}" == "--product" ]]; then
-  echo "Starting the Python API and Next.js frontend..."
-  OLLAMA_MODEL="$model" npm run prototype
-  exit $?
-fi
-
-echo "Start the app in another terminal with: OLLAMA_MODEL=$model npm run prototype"
+echo "Ready: $model is available for standalone Ollama experiments at http://$OLLAMA_HOST."
+echo "VetSim consultations use the configured course LiteLLM gateway."
 
 if [[ -n "$server_pid" ]]; then
   echo "Press Ctrl+C to stop this Ollama server."

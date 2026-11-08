@@ -25,7 +25,7 @@ Derived from existing synthetic case VET-SYN-075, version 1, family VET-FAM-038,
   "ageYears": 9.0,
   "sex": "spayed female",
   "presentingConcern": "Longstanding intermittent vomiting",
-  "openingStatement": "I'm worried about Sasha because of longstanding intermittent vomiting.",
+  "openingStatement": "Sasha's been throwing up on and off for quite a while. I thought I should bring her in.",
   "suggestedQuestions": [
     "When did this start?",
     "What changes have you observed in Sasha?",

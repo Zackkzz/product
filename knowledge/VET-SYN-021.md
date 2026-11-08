@@ -25,7 +25,7 @@ Derived from existing synthetic case VET-SYN-021, version 1, family VET-FAM-011,
   "ageYears": 1.0,
   "sex": "neutered male",
   "presentingConcern": "Repeated vomiting and no appetite",
-  "openingStatement": "I'm worried about Max because of repeated vomiting and no appetite.",
+  "openingStatement": "Max keeps throwing up, and he doesn't want his food. That's what worries me.",
   "suggestedQuestions": [
     "When did this start?",
     "What changes have you observed in Max?",

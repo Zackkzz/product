@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import "@fontsource-variable/dm-sans/wght.css";
+import "@fontsource-variable/manrope/wght.css";
 import "./styles.css";
 import "@/features/entrance/entrance.css";
 

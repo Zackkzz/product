@@ -25,7 +25,7 @@ Derived from existing synthetic case VET-SYN-007, version 1, family VET-FAM-004,
   "ageYears": 5.0,
   "sex": "spayed female",
   "presentingConcern": "Patchy itchy skin lesions",
-  "openingStatement": "I'm worried about Ruby because of patchy itchy skin lesions.",
+  "openingStatement": "I brought Ruby in because she's got these itchy patches on her skin.",
   "suggestedQuestions": [
     "When did this start?",
     "What changes have you observed in Ruby?",

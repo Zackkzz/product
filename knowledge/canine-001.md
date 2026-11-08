@@ -30,6 +30,7 @@ Only the backend uses this structured record for stage-specific findings and the
     "Any vomiting or diarrhoea?",
     "Is she taking any medication?"
   ],
+  "requiredInvestigationIds": ["glucose", "urinalysis"],
   "investigations": [
     {
       "id": "glucose",

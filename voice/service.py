@@ -23,6 +23,41 @@ LIMIT = 10 * 1024 * 1024
 slot = BoundedSemaphore(1)
 
 
+SAMPLE_RATE = 16_000
+MAX_SAMPLES = 60 * SAMPLE_RATE
+
+
+class InvalidRecording(ValueError):
+    pass
+
+
+def decode_recording(body):
+    import av
+    import numpy as np
+
+    pcm = bytearray()
+    resampler = av.AudioResampler(format="s16", layout="mono", rate=SAMPLE_RATE)
+
+    def append(frames):
+        for frame in frames:
+            if len(pcm) + frame.samples * 2 > MAX_SAMPLES * 2:
+                raise InvalidRecording("Record between 1 and 60 seconds.")
+            pcm.extend(bytes(frame.planes[0])[:frame.samples * 2])
+
+    try:
+        with av.open(io.BytesIO(body)) as container:
+            if not container.streams.audio:
+                raise InvalidRecording("The recording has no audio.")
+            for frame in container.decode(audio=0):
+                append(resampler.resample(frame))
+            append(resampler.resample(None))
+    except av.FFmpegError:
+        raise InvalidRecording("The recording could not be read. Try again.") from None
+    if len(pcm) < SAMPLE_RATE * 2:
+        raise InvalidRecording("Record between 1 and 60 seconds.")
+    return np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
+
+
 def load_models():
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
@@ -41,6 +76,7 @@ def load_models():
 
 
 class Handler(BaseHTTPRequestHandler):
+    timeout = 10
     def respond(self, status, body, content_type="application/json"):
         if content_type == "application/json":
             body = json.dumps(body).encode()
@@ -75,10 +111,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             body = self.rfile.read(length)
             if self.path == "/transcribe":
-                from faster_whisper.audio import decode_audio
-                audio = decode_audio(io.BytesIO(body), sampling_rate=16000)
-                if not 0 < len(audio) <= 60 * 16000:
-                    self.respond(400, {"error": "Record between 1 and 60 seconds."})
+                try:
+                    audio = decode_recording(body)
+                except InvalidRecording as error:
+                    self.respond(400, {"error": str(error)})
                     return
                 segments, _ = self.server.stt.transcribe(audio, language="en", vad_filter=True, beam_size=5)
                 text = " ".join(segment.text.strip() for segment in segments).strip()

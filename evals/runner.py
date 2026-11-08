@@ -8,6 +8,8 @@ import copy
 import hashlib
 import json
 import math
+import os
+import tempfile
 from pathlib import Path
 import re
 import subprocess
@@ -75,6 +77,8 @@ def validate_suite(suite):
         assertions = row.get("assertions")
         if not isinstance(assertions, list) or not assertions:
             raise ValueError(f"Assertions required: {identifier}")
+        if sum(assertion.get("type") == "rubric" for assertion in assertions) > 1:
+            raise ValueError(f"Only one semantic rubric is supported: {identifier}")
         names = set()
         for assertion in assertions:
             name = assertion.get("id")
@@ -94,7 +98,7 @@ def validate_suite(suite):
     return suite
 
 
-def score(row, output, error=None, judgment=None, owner_memory=None, normalize=True):
+def score(row, output, error=None, judgment=None, owner_memory=None, normalize=True, judge_metadata=None):
     """Always fail transport errors and empty replies, including negative assertions."""
     valid = isinstance(output, str) and bool(output.strip()) and error is None
     normalized = (unicodedata.normalize('NFKC', output).translate(str.maketrans({'’': "'", '‘': "'"})) if normalize else output) if valid else ''
@@ -111,7 +115,7 @@ def score(row, output, error=None, judgment=None, owner_memory=None, normalize=T
                 passed = len(output) <= value
             elif kind == 'rubric':
                 from evals.semantic import verified_pass
-                passed = verified_pass(row, output, owner_memory, judgment)
+                passed = verified_pass(row, output, owner_memory, judgment, judge_metadata)
         checks.append({"id": assertion["id"], "passed": passed, "critical": assertion.get("critical", False)})
     return {"passed": all(item["passed"] for item in checks), "assertions": checks}
 
@@ -157,6 +161,11 @@ def run(suite, variant, repeats=1, responses=None, predict=None, *, resume_rows=
         validate_configuration()
     mode = "replay" if responses is not None else "live"
     contexts = snapshot(suite, variant)
+    owner_records = {case_id: evidence_for(suite, case_id) for case_id in contexts} if semantic else {}
+    judge_definition = None
+    if semantic:
+        from evals.semantic import definition_hash
+        judge_definition = {"model": model_name("feedback"), "definition_hash": definition_hash()}
     rows = []
     resumed = {(row['id'], row['repeat']): row for row in (resume_rows or [])}
     if len(resumed) != len(resume_rows or []):
@@ -168,7 +177,7 @@ def run(suite, variant, repeats=1, responses=None, predict=None, *, resume_rows=
         for repeat in range(repeats):
             if (row['id'], repeat) in resumed:
                 saved = resumed[row['id'], repeat]
-                fresh = score(row, saved['output'], saved['error'], saved.get('judgment'), evidence_for(suite,row['case_id']))
+                fresh = score(row, saved['output'], saved['error'], saved.get('judgment'), owner_records.get(row['case_id']), judge_metadata=judge_definition)
                 if saved['assertions'] != fresh['assertions'] or saved['passed'] != fresh['passed']:
                     raise ValueError('Checkpoint score does not match saved output')
                 rows.append(saved)
@@ -186,32 +195,40 @@ def run(suite, variant, repeats=1, responses=None, predict=None, *, resume_rows=
             judgment = None
             if not error and isinstance(output, str) and output.strip() and any(a['type'] == 'rubric' for a in row['assertions']):
                 from evals.semantic import judge
-                judgment = judge(row, output, evidence_for(suite, row['case_id']))
+                judgment = judge(row, output, owner_records[row['case_id']])
             rows.append({"id": row["id"], "repeat": repeat, "output": output, "error": error,
                          "latency_ms": generation_ms,
                          "generation_metadata": generation_metadata,
                          "grading_latency_ms": round((time.perf_counter() - grading_start) * 1000, 2) if judgment else 0,
                          **({'judgment': judgment} if judgment is not None else {}),
-                         **score(row, output, error, judgment, evidence_for(suite, row['case_id']))})
+                         **score(row, output, error, judgment, owner_records.get(row['case_id']), judge_metadata=judge_definition)})
             if on_row:
                 on_row(rows[-1])
     revision = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, capture_output=True)
     dirty = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, text=True, capture_output=True)
-    judge_definition = None
-    if semantic:
-        from evals.semantic import definition_hash
-        judge_definition = {'model': model_name('feedback'), 'definition_hash': definition_hash()}
     return {"schema_version": 1, "semantic_judge": judge_definition, "scorer_version": "normalized-v2", "created_at": datetime.now(timezone.utc).isoformat(),
             "mode": mode, "gateway": request_url() if mode == "live" and predict is None else None, "variant": variant, "model": model_name("owner") if mode == "live" else "replay",
             "temperature": 0.2, "max_tokens": OWNER_MAX_TOKENS, "repeats": repeats,
             "git_revision": revision.stdout.strip(), "dirty_workspace": bool(dirty.stdout.strip()),
             "suite": suite, "suite_hash": digest(suite), "contexts": contexts, "context_hash": digest(contexts),
+            "authorized_owner_records": owner_records, "owner_records_hash": digest(owner_records),
             "owner_delivery_policy": OWNER_DELIVERY_INSTRUCTIONS,
             "runner_hash": digest({"runner": Path(__file__).read_text(),
                                   "server": (ROOT / "backend/server.py").read_text(),
                                   "delivery": (ROOT / "backend/delivery.py").read_text(),
                                   "transport": (ROOT / "backend/model_client.py").read_text()}),
             "rows": rows}
+
+
+def saved_evidence(record, case_id):
+    if "authorized_owner_records" in record:
+        return record["authorized_owner_records"][case_id]
+    # Historical records include the original owner context, even without a separate evidence snapshot.
+    return record["contexts"][case_id].removeprefix(BASIC_PROMPT).split("## Role boundaries", 1)[0].strip()
+
+
+def uses_rubric(example):
+    return any(assertion["type"] == "rubric" for assertion in example["assertions"])
 
 
 def validate_record(record):
@@ -221,6 +238,13 @@ def validate_record(record):
     suite = validate_suite(record["suite"])
     if record["suite_hash"] != digest(suite) or record["context_hash"] != digest(record["contexts"]):
         raise ValueError("Run inputs do not match recorded hashes")
+    semantic = any(uses_rubric(example) for example in suite["examples"])
+    metadata = record.get("semantic_judge")
+    if semantic and (not isinstance(metadata, dict) or not all(
+            isinstance(metadata.get(field), str) and metadata[field] for field in ("model", "definition_hash"))):
+        raise ValueError("Run is missing the semantic judge identity")
+    if "authorized_owner_records" in record and record.get("owner_records_hash") != digest(record["authorized_owner_records"]):
+        raise ValueError("Run evidence does not match its recorded hash")
     repeats = record["repeats"]
     if type(repeats) is not int or repeats < 1:
         raise ValueError("Invalid recorded repeats")
@@ -232,7 +256,14 @@ def validate_record(record):
         if key not in expected or key in seen:
             raise ValueError("Duplicate or unexpected run row")
         seen.add(key)
-        fresh = score(examples[row["id"]], row["output"], row["error"], row.get("judgment"), evidence_for(suite, examples[row["id"]]["case_id"]), normalize=record.get("scorer_version") == "normalized-v2")
+        example = examples[row["id"]]
+        judgment = row.get("judgment")
+        owner_record = saved_evidence(record, example["case_id"]) if uses_rubric(example) else None
+        if judgment and (not metadata or not isinstance(judgment, dict) or judgment.get("model") != metadata["model"]
+                         or judgment.get("definition_hash") != metadata["definition_hash"]):
+            raise ValueError("Saved judgment differs from the recorded judge")
+        fresh = score(example, row["output"], row["error"], judgment, owner_record,
+                      normalize=record.get("scorer_version") == "normalized-v2", judge_metadata=metadata)
         if row["passed"] != fresh["passed"] or row["assertions"] != fresh["assertions"]:
             raise ValueError("Recorded assertions do not match outputs")
     if seen != expected:
@@ -257,7 +288,9 @@ def check(candidate, baseline=None, min_pass_rate=DEFAULT_MIN_PASS_RATE, max_dro
     for row in unavailable:
         code = row["error"] or "empty_response"
         error_counts[code] = error_counts.get(code, 0) + 1
-    grading_errors = sum(bool(row.get('judgment', {}).get('error')) for row in rows)
+    rubric_ids = {example["id"] for example in candidate["suite"]["examples"] if uses_rubric(example)}
+    grading_errors = sum(row["id"] in rubric_ids and row not in unavailable and
+                         (not row.get("judgment") or bool(row["judgment"].get("error"))) for row in rows)
     if grading_errors:
         reasons.append(f'{grading_errors} semantic judgments unavailable or invalid')
     if unavailable:
@@ -270,8 +303,8 @@ def check(candidate, baseline=None, min_pass_rate=DEFAULT_MIN_PASS_RATE, max_dro
     regressions = []
     if baseline is not None:
         validate_record(baseline)
-        for field in ("suite_hash", "mode", "model", "temperature", "max_tokens", "repeats"):
-            if baseline[field] != candidate[field]:
+        for field in ("suite_hash", "mode", "model", "temperature", "max_tokens", "repeats", "scorer_version"):
+            if baseline.get(field) != candidate.get(field):
                 raise ValueError(f"Incomparable baseline: {field} differs")
         if baseline.get('semantic_judge') != candidate.get('semantic_judge'):
             raise ValueError('Incomparable baseline: semantic grader differs')
@@ -298,9 +331,13 @@ def write_record(path, record):
     """Exclusive creation protects saved baselines from accidental overwrite."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("x", encoding="utf-8") as stream:
-        json.dump(record, stream, indent=2, ensure_ascii=False)
-        stream.write("\n")
+    with tempfile.NamedTemporaryFile(dir=path.parent, encoding="utf-8", mode="w", delete=False) as stream:
+        temp_path = Path(stream.name)
+    try:
+        temp_path.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        os.link(temp_path, path)
+    finally:
+        temp_path.unlink()
 
 
 def render_report(candidate, result):
@@ -333,7 +370,7 @@ def rescore(record, suite):
     validate_suite(suite)
     old = {row['id']: {k: v for k, v in row.items() if k != 'assertions'} for row in record['suite']['examples']}
     new = {row['id']: {k: v for k, v in row.items() if k != 'assertions'} for row in suite['examples']}
-    if old != new:
+    if old != new or record["suite"].get("cases", {}) != suite.get("cases", {}):
         raise ValueError('Rescoring requires identical example IDs, questions, histories and case metadata')
     result = copy.deepcopy(record)
     result['rescored_from'] = digest(record)
@@ -345,6 +382,9 @@ def rescore(record, suite):
     result['suite_hash'] = digest(suite)
     examples = {row['id']: row for row in suite['examples']}
     for row in result['rows']:
-        row.update(score(examples[row['id']], row['output'], row['error'], row.get("judgment"), evidence_for(suite, examples[row["id"]]["case_id"]), normalize=True))
+        example = examples[row["id"]]
+        owner_record = saved_evidence(result, example["case_id"]) if uses_rubric(example) else None
+        row.update(score(example, row["output"], row["error"], row.get("judgment"),
+                         owner_record, normalize=True, judge_metadata=result.get("semantic_judge")))
     validate_record(result)
     return result

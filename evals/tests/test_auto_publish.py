@@ -37,16 +37,16 @@ def test_run_saves_then_uploads_even_failed_evaluation(tmp_path, monkeypatch, li
         return {'uploaded': uploaded}
 
     monkeypatch.setattr('evals.auto_publish.automatic_publish', upload)
-    assert main(['run', '--output', str(output)]) == expected_exit
+    assert main(['run', '--output', str(output), '--weave-project', 'team/project']) == expected_exit
     assert len(calls) == 1
     assert json.loads(output.read_text()) == live_record
 
 
-def test_no_weave_skips_automatic_upload(tmp_path, monkeypatch, live_record):
+def test_live_runs_remain_local_without_explicit_project(tmp_path, monkeypatch, live_record):
     monkeypatch.setattr('scripts.product.load_environment', lambda: None)
     monkeypatch.setattr('evals.__main__.run', lambda *args: live_record)
     monkeypatch.setattr('evals.auto_publish.automatic_publish', lambda *a, **k: pytest.fail('Unexpected upload'))
-    assert main(['run', '--no-weave', '--output', str(tmp_path / 'run.json')]) == 0
+    assert main(['run', '--output', str(tmp_path / 'run.json')]) == 0
 
 
 def test_bridge_uses_existing_environment_and_sanitizes_failures(tmp_path, monkeypatch):
@@ -79,6 +79,6 @@ def test_check_uploads_comparison_with_selected_threshold(tmp_path, monkeypatch,
         path.write_text(json.dumps(live_record))
     calls = []
     monkeypatch.setattr('evals.auto_publish.automatic_publish', lambda *a, **k: calls.append((a, k)) or {'uploaded': True})
-    assert main(['check', '--baseline', str(baseline), '--candidate', str(candidate), '--min-pass-rate', '0.8']) == 0
+    assert main(['check', '--baseline', str(baseline), '--candidate', str(candidate), '--min-pass-rate', '0.8', '--weave-project', 'team/project']) == 0
     assert calls[0][0][:2] == (candidate, baseline)
     assert calls[0][0][3] == 0.8

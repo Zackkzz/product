@@ -25,7 +25,7 @@ Derived from existing synthetic case VET-SYN-015, version 1, family VET-FAM-008,
   "ageYears": 3.0,
   "sex": "spayed female",
   "presentingConcern": "Vomiting after scavenging",
-  "openingStatement": "I'm worried about Olive because of vomiting after scavenging.",
+  "openingStatement": "Olive got into the rubbish and then threw up. That's what brought us in.",
   "suggestedQuestions": [
     "When did this start?",
     "What changes have you observed in Olive?",

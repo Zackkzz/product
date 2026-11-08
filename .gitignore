@@ -5,6 +5,7 @@ node_modules/
 out/
 .vercel/
 *.tsbuildinfo
+next-env.d.ts
 
 # Python environments, packaging and caches (including nested uv projects)
 .venv/
@@ -44,6 +45,7 @@ wandb/
 
 # Evaluation sidecars can be written next to runs outside /artifacts/.
 *.checkpoint.jsonl
+*.checkpoint.jsonl.lock
 *.jsonl.summary.json
 *.weave.json
 

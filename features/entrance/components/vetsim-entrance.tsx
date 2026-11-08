@@ -38,7 +38,7 @@ export function VetsimEntrance() {
           <div><dt>Follow your reasoning</dt><dd>Record differentials, review examination findings and choose investigations before making your clinical decision.</dd></div>
           <div><dt>Make room for reflection</dt><dd>Review formative feedback alongside your own reasoning, then return to the library to explore another case.</dd></div>
         </dl>
-        <div className="entrance-guide-close"><p>Fictional, unreviewed teaching content.<br />Your work stays in this tab.</p><Link className="entrance-action" href="/prototype">Explore cases<ForwardArrow /></Link></div>
+        <div className="entrance-guide-close"><p>Fictional, unreviewed teaching content.<br />Questions and written work are sent to the course AI service. Microphone audio is processed by VetSim’s voice service.</p><Link className="entrance-action" href="/prototype">Explore cases<ForwardArrow /></Link></div>
       </section>
     </div>
   );

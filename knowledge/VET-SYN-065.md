@@ -25,7 +25,7 @@ Derived from existing synthetic case VET-SYN-065, version 1, family VET-FAM-033,
   "ageYears": 13.0,
   "sex": "spayed female",
   "presentingConcern": "Weight loss and more drinking",
-  "openingStatement": "I'm worried about Maple because of weight loss and more drinking.",
+  "openingStatement": "Maple looks thinner, and she's drinking more than she used to.",
   "suggestedQuestions": [
     "When did this start?",
     "What changes have you observed in Maple?",

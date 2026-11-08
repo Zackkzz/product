@@ -1,7 +1,7 @@
 # Testing
 
-Run all commands from the repository root. Use Node.js 20.9 or newer, Python 3.9+,
-and `uv`. Install the JavaScript dependencies with `npm install` and sync the
+Run all commands from the repository root. Use Node.js 22, Python 3.10+,
+and `uv`. Install the JavaScript dependencies with `npm ci` and sync the
 backend's Python environment:
 
 ```sh
@@ -44,7 +44,7 @@ Follow [Evaluating RAG and prompt engineering](RAG_PROMPT_EVALUATION.md) for con
 
 ## Evaluation commands
 
-See [the implemented evaluation workflow](../evals/README.md) for baseline capture, saved-response replay, named assertions, regression gates and Markdown reports. `npm run eval:run`, `npm run eval:check` and `npm run eval:report` expose the CLI. Live run/check/report commands automatically publish to `zackzengg-unsw/vetsim-prompt-evals` through the existing `tests/weave/` environment. Use `--no-weave` for local-only live checks. Offline replay and evaluator tests do not upload. The manual `eval:publish` command remains available for recovery. The default suite is ten fictional Molly development scenarios; live runs use LiteLLM, while replay and `npm test` do not.
+See [the implemented evaluation workflow](../evals/README.md) for baseline capture, saved-response replay, named assertions, regression gates and Markdown reports. `npm run eval:run`, `npm run eval:check` and `npm run eval:report` expose the CLI. Live run/check/report commands stay local unless given `--weave-project ENTITY/PROJECT`. Offline replay and evaluator tests stay local. The manual `eval:publish` command accepts an explicit destination. The default suite is ten fictional Molly development scenarios; live runs use LiteLLM, while replay and `npm test` do not.
 
 ## Synthetic presentation study
 

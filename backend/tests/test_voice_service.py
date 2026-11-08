@@ -18,6 +18,7 @@ from voice.audio_cache import AudioCache
 
 @pytest.fixture
 def voice_api(monkeypatch):
+    monkeypatch.setattr("voice.service.decode_recording", lambda body: [0] * 16000)
     module = SimpleNamespace(decode_audio=lambda *a, **kw: [0] * 16000)
     monkeypatch.setitem(sys.modules, "faster_whisper", SimpleNamespace(audio=module))
     monkeypatch.setitem(sys.modules, "faster_whisper.audio", module)
@@ -114,3 +115,12 @@ def test_audio_cache_evicts_least_recently_used_and_limits_bytes():
     cache.put("too big", "neutral", b"1234567")
     assert cache.get("too big", "neutral") is None
     assert cache.size == 5
+
+
+def test_fidelity_rejects_changed_quantities_and_units():
+    from voice.fidelity import matches_spoken_text
+
+    text = "I give her two tablets every morning before she eats her breakfast at home."
+    assert matches_spoken_text(text, text.replace("two", "2"))
+    assert not matches_spoken_text(text, text.replace("two", "five"))
+    assert not matches_spoken_text(text, text.replace("tablets", "drops"))

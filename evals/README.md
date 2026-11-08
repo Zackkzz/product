@@ -34,7 +34,7 @@ Capture fresh baseline and candidate files after this routing change. Records fr
 
 ## Capture a real baseline
 
-Live runs load `.env`, then `.env.local`, with existing shell variables taking precedence. Set `LITELLM_API_KEY` in one of those files or export it in your shell. `LITELLM_OWNER_MODEL` can override the application default. It makes paid/credit-consuming inference calls only when `--responses` is absent. After saving the local JSON, live runs automatically upload their dataset, prompt and scored responses to Weave. Offline replay stays local.
+Live runs load `.env`, then `.env.local`, with existing shell variables taking precedence. Set `LITELLM_API_KEY` in one of those files or export it in your shell. `LITELLM_OWNER_MODEL` can override the application default. It makes paid/credit-consuming inference calls only when `--responses` is absent. Live runs save local JSON. Pass `--weave-project ENTITY/PROJECT` to additionally publish the dataset, prompt, and scored responses to Weave.
 
 ```sh
 npm run eval:run -- --variant current --output artifacts/evaluations/baseline-live.json
@@ -70,7 +70,7 @@ This makes **20 LiteLLM generation calls: 10 questions × 2 prompts**, with one 
 
 If `run`, `check` or `report` returns exit 1, it means an assertion/quality gate failed, not that the run was discarded. Read the results and continue to the comparison/upload to document the failure. Exit 2 needs investigation before proceeding. Do not join these commands with `&&`, which would skip the candidate after a failing baseline. Use fresh output filenames for another experiment.
 
-Authenticate W&B once in the existing Weave environment (or set `WANDB_API_KEY` securely). The default destination selected for this project is `zackzengg-unsw/vetsim-prompt-evals`; `WEAVE_PROJECT` or `--weave-project ENTITY/PROJECT` overrides it. Subsequent live `eval:run`, `eval:check` and `eval:report` commands upload automatically, including failed evaluations.
+Authenticate W&B in the existing Weave environment or set `WANDB_API_KEY` securely. Pass `--weave-project ENTITY/PROJECT` on the command that should upload its saved evaluation.
 
 ```sh
 uv sync --project tests/weave --locked
@@ -85,7 +85,7 @@ Automatic uploads use the Weave SDK already declared in `tests/weave/pyproject.t
 - Versioned owner prompts, model/settings, suite and implementation hashes, and a shared comparison ID.
 - A comparison object with pass-rate change, assertion regressions and the quality gate result.
 
-Live commands upload synthetic test content, prompts and responses automatically. Use `--no-weave` to keep a live run/comparison local. Replay and `npm test` never upload automatically. The result includes a `weave` section with confirmed upload status and evaluation URLs; comparisons also include a shared summary reference. JSON run records remain immutable; `.weave.json` sidecars acknowledge successful uploads so comparisons reuse existing evaluations.
+Live commands stay local by default. Pass `--weave-project ENTITY/PROJECT` to upload synthetic test content, prompts, and responses. Replay and `npm test` stay local. The result includes a `weave` section with confirmed upload status and evaluation URLs; comparisons also include a shared summary reference. JSON run records remain immutable; `.weave.json` sidecars acknowledge successful uploads so comparisons reuse existing evaluations.
 
 Exit 0 means the gates passed and any required upload succeeded; exit 1 means a quality/regression gate failed but its results were saved and uploaded. Exit 2 indicates configuration or upload failure. An upload failure does not delete local results or rerun inference, and is reported separately as `weave.uploaded=false`. If an upload is interrupted, inspect the project before retrying because a partial upload without an acknowledgment may already have created evaluation records.
 
@@ -154,7 +154,7 @@ npm run build
 
 `npm test` runs backend tests and `evals/tests/`. These tests exercise evaluator behavior with controlled responses and do not call LiteLLM. `test:all` adds TypeScript and Playwright. Run the build after the suite, following [TESTING.md](../docs/TESTING.md).
 
-The older Ollama/NLI experiment under `tests/weave/` remains independent. Its saved scores are not baseline records for this runner. Live capture/check/report commands automatically publish through the Weave environment. Replay stays local. No command imports the older Ollama/NLI experiment.
+The older Ollama/NLI experiment under `tests/weave/` remains independent. Its saved scores are not baseline records for this runner. Explicit uploads use the Weave environment. Replay stays local. No command imports the older Ollama/NLI experiment.
 
 ## Troubleshooting startup and unavailable responses
 
@@ -185,7 +185,7 @@ uv run --project backend --locked python -m evals rescore --run artifacts/evalua
 uv run --project backend --locked python -m evals rescore --run artifacts/evaluations/current-litellm.json --output artifacts/evaluations/current-rescored.json
 ```
 
-Rescoring makes no model calls and records the source-run hash, original generation suite, original contexts and timestamp, and new scorer provenance. Only assertions may change: example IDs, questions, histories and case metadata must remain identical. Live records are uploaded automatically as new, explicitly rescored evaluations. Use `--no-weave` to keep them local. Never compare an old score to a new score produced by different assertions.
+Rescoring makes no model calls and records the source-run hash, original generation suite, original contexts and timestamp, and new scorer provenance. Only assertions may change: example IDs, questions, histories and case metadata must remain identical. Pass `--weave-project ENTITY/PROJECT` to publish rescored live records as new evaluations. Never compare an old score to a new score produced by different assertions.
 
 The [candidate investigation report](../docs/CANDIDATE_INVESTIGATION.md) documents the original false negatives, genuine factual errors and measured prompt changes. `datasets/robustness/owner.json` contains additional diagnostic questions across five cases; it is a development regression suite, not a sealed final test.
 
@@ -241,15 +241,13 @@ npm run eval:check -- \
 uv run --project backend --locked python -m evals.study_report \
   --directory artifacts/evaluations/my-study
 uv run --project tests/weave --locked python -m evals.study_publish \
-  --directory artifacts/evaluations/my-study
+  --directory artifacts/evaluations/my-study --project ENTITY/PROJECT
 ```
 
-The lock refuses replacement. Frozen runs refuse changed source/data/model
-settings. Completed runs refuse overwriting. An interrupted run resumes only
+The lock refuses replacement. The committed presentation lock describes a historical run. To reproduce it, use the source snapshot from that study and the exact model settings named in its lock. Current application source is intended for a new study. Frozen runs reject changes in source, data, or model settings. Completed runs refuse overwriting. An interrupted run resumes only
 missing checkpoint rows under identical inputs; it preserves failures and makes
 no automatic inference retries. Three scenarios run concurrently per command.
-Live study runs upload to Weave automatically. The final command publishes the
-constructed grader audits and measured summary as well.
+Study runs stay local unless given `--weave-project ENTITY/PROJECT`. The explicit publication command uploads the constructed grader audits and measured summary. Preparing a new study also requires access to the original course dataset at `dataset/v1/cases.jsonl`, which is distributed separately. The committed bundles can be used without that source file.
 
 Reviewer A/B CSVs hide constructed labels and leave human labels blank. Use
 `evals.review.compare_reviewers` after reviewers independently fill them in;
@@ -266,8 +264,8 @@ critical assertion failures, judge outages or individual regressions.
 
 ## Side-by-side answers in Weave
 
-`npm run eval:check -- --baseline BASELINE.json --candidate CANDIDATE.json`
-automatically publishes a **side-by-side** evaluation and dataset in addition to
+`npm run eval:check -- --baseline BASELINE.json --candidate CANDIDATE.json --weave-project ENTITY/PROJECT`
+publishes a **side-by-side** evaluation and dataset in addition to
 the individual run records. Each row joins the same question and attempt, with
 `baseline_response`, `candidate_response`, both pass/fail results, error fields,
 grading reasons and an `outcome` (`improvement`, `regression`, `both_pass` or

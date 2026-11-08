@@ -25,7 +25,7 @@ Derived from existing synthetic case VET-SYN-069, version 1, family VET-FAM-035,
   "ageYears": 10.0,
   "sex": "neutered male",
   "presentingConcern": "Large litter clumps and weight loss",
-  "openingStatement": "I'm worried about Mochi because of large litter clumps and weight loss.",
+  "openingStatement": "The clumps in Mochi's litter are much bigger, and he's been losing weight.",
   "suggestedQuestions": [
     "When did this start?",
     "What changes have you observed in Mochi?",

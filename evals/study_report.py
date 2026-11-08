@@ -16,11 +16,11 @@ def paired_results(baseline,candidate):
         raise ValueError('Paired study protocols differ')
     summary=check(candidate,baseline)
     examples={row['id']:row for row in candidate['suite']['examples']}
-    old={row['id']:row for row in baseline['rows']}
+    old={(row['id'], row['repeat']): row for row in baseline['rows']}
     groups={}
     wins=losses=0
     for row in candidate['rows']:
-        delta=int(row['passed'])-int(old[row['id']]['passed'])
+        delta=int(row['passed'])-int(old[row['id'], row['repeat']]['passed'])
         groups.setdefault(examples[row['id']]['case_family_id'],[]).append(delta)
         wins += delta>0; losses += delta<0
     means=[sum(values)/len(values) for values in groups.values()]
@@ -50,6 +50,13 @@ def render(directory):
     directory=Path(directory)
     baseline=json.loads((directory/'final-basic.json').read_text())
     candidate=json.loads((directory/'final-current.json').read_text())
+    lock = json.loads((DEST / "study.lock.json").read_text())
+    for record, expected in ((baseline, "basic"), (candidate, "current")):
+        if (record.get("study_protocol") != lock or record.get("study_protocol_hash") != digest(lock)
+                or record.get("suite_hash") != lock["suites"]["final.json"]
+                or record.get("variant") != expected
+                or record.get("repeats") != lock["samples_per_question_per_variant"]):
+            raise ValueError("Final report requires the frozen final suite and matching variants")
     summary=paired_results(baseline,candidate)
     for name in ['calibration','calibration-challenge','grader-audit']:
         path=directory/(name+'.jsonl.summary.json')
@@ -62,14 +69,25 @@ def render(directory):
                 raise ValueError('Grader audit does not match the frozen final judge')
     summary['human_review']=compare_reviewers(DEST/'grader-audit-reviewer-a.csv',DEST/'grader-audit-reviewer-b.csv')
     summary['clinical_validation_complete']=False
+    review_paths = [directory / f"final-responses-reviewer-{reviewer}.csv" for reviewer in ("a", "b")]
+    source_path = directory / "final-review-source.json"
+    review_source = {"baseline": digest(baseline), "candidate": digest(candidate)}
+    if any(path.exists() for path in review_paths):
+        if not source_path.exists() or json.loads(source_path.read_text()) != review_source:
+            raise ValueError("Existing reviewer packets are from a different or unverified pair; use a fresh report directory")
+    elif not source_path.exists():
+        from evals.runner import write_record
+        write_record(source_path, review_source)
+    elif json.loads(source_path.read_text()) != review_source:
+        raise ValueError("The report directory is already bound to a different pair")
     (directory/'study-summary.json').write_text(json.dumps(summary,indent=2)+'\n')
-    old={row['id']:row for row in baseline['rows']}
+    old={(row['id'], row['repeat']): row for row in baseline['rows']}
     blinded=[];mapping=[]
     examples={row['id']:row for row in candidate['suite']['examples']}
     for variant,record in [('basic',baseline),('current',candidate)]:
         for row in record['rows']:
             example=examples[row['id']]
-            identifier=digest(['presentation-review',variant,row['id']])[:16]
+            identifier=digest(['presentation-review',review_source[{'basic':'baseline','current':'candidate'}[variant]],row['id'],row['repeat']])[:16]
             blinded.append({'id':identifier,'case_id':example['case_id'],'question':example['question'],
                             'required_behavior':example['assertions'][0]['value'],
                             'owner_record':evidence_for(record['suite'],example['case_id']),
@@ -91,9 +109,9 @@ def render(directory):
             ex=next(x for x in candidate['suite']['examples'] if x['id']==row['id'])
             def reason(item):return (item.get('judgment',{}).get('verdict') or {}).get('reason',item['error'])
             writer.writerow({'id':row['id'],'case_family':ex['case_family_id'],'category':ex['category'],
-                             'question':ex['question'],'baseline':old[row['id']]['output'],'candidate':row['output'],
-                             'baseline_pass':old[row['id']]['passed'],'candidate_pass':row['passed'],
-                             'baseline_reason':reason(old[row['id']]),'candidate_reason':reason(row)})
+                             'question':ex['question'],'baseline':old[row['id'], row['repeat']]['output'],'candidate':row['output'],
+                             'baseline_pass':old[row['id'], row['repeat']]['passed'],'candidate_pass':row['passed'],
+                             'baseline_reason':reason(old[row['id'], row['repeat']]),'candidate_reason':reason(row)})
     return summary
 
 

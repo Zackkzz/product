@@ -17,7 +17,7 @@ export default defineConfig({
     // Launch the application from the repo root after moving this config into tests/.
     cwd: resolve(__dirname, '..'),
     url: `${baseURL}/prototype`,
-    env: { VETSIM_FRONTEND_PORT: '3001', VETSIM_API_PORT: '8001', VETSIM_NEXT_DIST_DIR: '.next-e2e' },
+    env: { VETSIM_FRONTEND_PORT: '3001', VETSIM_API_PORT: '8001', VETSIM_NEXT_DIST_DIR: '.next-e2e', VETSIM_LOAD_ENV: '0', VETSIM_VOICE_ENABLED: '1' },
     reuseExistingServer: false,
     timeout: 120_000,
   },

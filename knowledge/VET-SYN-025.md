@@ -25,7 +25,7 @@ Derived from existing synthetic case VET-SYN-025, version 1, family VET-FAM-013,
   "ageYears": 10.0,
   "sex": "spayed female",
   "presentingConcern": "Straining with little stool",
-  "openingStatement": "I'm worried about Winnie because of straining with little stool.",
+  "openingStatement": "Winnie keeps trying to do a poo, but hardly anything comes out.",
   "suggestedQuestions": [
     "When did this start?",
     "What changes have you observed in Winnie?",

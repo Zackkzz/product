@@ -25,7 +25,7 @@ Derived from existing synthetic case VET-SYN-001, version 1, family VET-FAM-001,
   "ageYears": 4.0,
   "sex": "neutered male",
   "presentingConcern": "Scratching at one ear",
-  "openingStatement": "I'm worried about Archie because of scratching at one ear.",
+  "openingStatement": "This is Archie. He keeps scratching at one ear, and I'm starting to worry about it.",
   "suggestedQuestions": [
     "When did this start?",
     "What changes have you observed in Archie?",

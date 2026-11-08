@@ -25,7 +25,7 @@ Derived from existing synthetic case VET-SYN-063, version 1, family VET-FAM-032,
   "ageYears": 3.0,
   "sex": "spayed female",
   "presentingConcern": "Small frequent urinations",
-  "openingStatement": "I'm worried about Mimi because of small frequent urinations.",
+  "openingStatement": "Mimi keeps going to the litter box to wee, but there's only a little each time.",
   "suggestedQuestions": [
     "When did this start?",
     "What changes have you observed in Mimi?",

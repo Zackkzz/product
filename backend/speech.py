@@ -16,7 +16,10 @@ _lock = Lock()
 
 
 class SpeechError(Exception):
-    pass
+    def __init__(self, message, *, status=503, code="voice_unavailable"):
+        super().__init__(message)
+        self.status = status
+        self.code = code
 
 
 def remember_reply(case_id, text, delivery="concerned"):
@@ -37,14 +40,15 @@ def local_request(path, body=None, content_type="application/json"):
     url = f"http://127.0.0.1:{int(os.environ.get('VETSIM_VOICE_PORT', '8002'))}{path}"
     try:
         request = Request(url, data=body, headers={"Content-Type": content_type})
-        with urlopen(request, timeout=300) as response:
+        with urlopen(request, timeout=30) as response:
             return response.read()
     except HTTPError as error:
         try:
             message = json.loads(error.read(4096)).get("error", "Local voice request failed.")
         except (ValueError, AttributeError):
             message = "Local voice request failed. Try again."
-        raise SpeechError(message) from error
+        raise SpeechError(message if isinstance(message, str) else "Local voice request failed.",
+                          status=error.code if error.code in {400, 413, 415, 422, 429} else 503) from error
     except (URLError, OSError) as error:
         raise SpeechError("Local voice service is unavailable or busy. Try again.") from error
 
@@ -53,7 +57,7 @@ def synthesize(case_id, token):
     with _lock:
         entry = _entries.get(token) if isinstance(token, str) else None
         if not entry or entry["case"] != case_id or entry["expires"] <= time.monotonic():
-            raise SpeechError("This audio has expired. Start a new consultation to hear it again.")
+            raise SpeechError("This recording has expired.", status=410, code="audio_expired")
         text, delivery = entry["text"], entry["delivery"]
     # The voice service caches verified audio by exact text and delivery.
     return local_request("/synthesize", json.dumps({"text": text, "delivery": delivery}).encode())

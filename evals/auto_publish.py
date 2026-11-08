@@ -1,19 +1,16 @@
 """Bridge to the existing Weave uv environment, keeping backend dependencies small."""
 import json
-import os
 from pathlib import Path
 import subprocess
 
 from evals.runner import DEFAULT_MIN_PASS_RATE, ROOT
 from evals.weave_export import validate_project
 
-DEFAULT_PROJECT = 'zackzengg-unsw/vetsim-prompt-evals'
-
-
 def automatic_publish(candidate_path, baseline_path=None, project=None,
                       min_pass_rate=DEFAULT_MIN_PASS_RATE, max_drop=0.0):
     """Always retain local results; return a separate, sanitized upload outcome."""
-    project = project or os.environ.get('WEAVE_PROJECT') or DEFAULT_PROJECT
+    if not project:
+        raise ValueError("Choose an explicit Weave project")
     validate_project(project)
     receipt = Path(str(candidate_path) + ('.comparison.weave.json' if baseline_path else '.upload.weave.json'))
     command = ['uv', 'run', '--project', str(ROOT / 'tests/weave'), '--locked',

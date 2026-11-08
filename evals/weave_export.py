@@ -155,6 +155,7 @@ def sync_files(candidate_path, project, receipt_path, baseline_path=None,
     paths.append(("candidate" if baseline_path or candidate['variant'] != 'basic' else 'baseline', candidate_path))
     records = [(role, json.loads(path.read_text())) for role, path in paths]
     cached = {}
+    comparison_hash = digest([records, min_pass_rate, max_drop]) if baseline_path else None
     paired_sidecar = Path(str(candidate_path) + '.paired.weave.json')
     paired_key = digest([records, min_pass_rate, max_drop, 'paired-view-v1'])
     paired_cached = None
@@ -166,7 +167,10 @@ def sync_files(candidate_path, project, receipt_path, baseline_path=None,
         sidecar = Path(str(path) + '.weave.json')
         if sidecar.exists():
             prior = json.loads(sidecar.read_text())
-            if prior.get('project') == project and prior.get('record_hash') == digest(record) and prior.get('uploaded') and prior.get('evaluation_url'):
+            if (prior.get('project') == project and prior.get('record_hash') == digest(record)
+                    and prior.get('role') == role and prior.get('min_pass_rate') == min_pass_rate
+                    and prior.get('comparison_hash') == (comparison_hash if role == 'candidate' else None)
+                    and prior.get('uploaded') and prior.get('evaluation_url')):
                 cached[role] = prior['evaluation_url']
     if len(records) == 1 and len(cached) == 1:
         check(records[0][1], min_pass_rate=min_pass_rate)
@@ -180,7 +184,9 @@ def sync_files(candidate_path, project, receipt_path, baseline_path=None,
     for (role, path), (_, record) in zip(paths, records):
         sidecar = Path(str(path) + '.weave.json')
         sidecar.write_text(json.dumps({'uploaded': True, 'project': project,
-                                      'record_hash': digest(record), 'evaluation_url': result['evaluations'][role]}, indent=2)+'\n')
+                                       'record_hash': digest(record), 'role': role, 'min_pass_rate': min_pass_rate,
+                                      'comparison_hash': comparison_hash if role == 'candidate' else None,
+                                      'evaluation_url': result['evaluations'][role]}, indent=2)+'\n')
     receipt = Path(receipt_path)
     receipt.parent.mkdir(parents=True, exist_ok=True)
     receipt.write_text(json.dumps(result, indent=2)+'\n')

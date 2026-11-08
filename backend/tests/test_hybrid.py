@@ -109,3 +109,62 @@ def test_truncated_answers_fail_without_exposing_reasoning(monkeypatch):
     assert metadata['finish_reason']=='length'
     assert metadata['usage']['reasoning_tokens']==180
     assert 'private reasoning' not in json.dumps(metadata)
+
+
+def test_invalid_gateway_shape_is_sanitized(monkeypatch):
+    monkeypatch.setenv("LITELLM_API_KEY", "test-only")
+    monkeypatch.setattr("backend.model_client.urlopen", lambda *args, **kwargs: io.BytesIO(b'{"choices":[null]}'))
+    with pytest.raises(model_client.ModelError) as caught:
+        model_client.chat([{"role": "user", "content": "Hi"}])
+    assert caught.value.code == "invalid_response"
+
+
+def test_gateway_rejects_plain_http_and_redirects(monkeypatch):
+    from backend.model_client import RejectRedirects, request_url
+    monkeypatch.setenv("LITELLM_BASE_URL", "http://gateway.example/v1")
+    with pytest.raises(model_client.ModelError):
+        request_url()
+    assert RejectRedirects().redirect_request(None, None, 302, "", {}, "https://other.example") is None
+
+
+def test_interactive_requests_try_models_in_order_and_record_the_serving_model(monkeypatch):
+    monkeypatch.setenv("LITELLM_API_KEY", "test-only")
+    attempts = []
+
+    def open_request(request, timeout):
+        model = json.loads(request.data)["model"]
+        attempts.append(model)
+        if len(attempts) < 4:
+            raise HTTPError(request.full_url, 503, "Unavailable", {}, io.BytesIO())
+        return io.BytesIO(b'{"choices":[{"message":{"content":"Owner reply"}}]}')
+
+    monkeypatch.setattr(model_client, "urlopen", open_request)
+    assert model_client.chat([], fallback=True) == "Owner reply"
+    assert attempts == [
+        "scx-gpt-oss-120b",
+        "scx-MiniMax-M2.7",
+        "scx-Meta-Llama-3.3-70B-Instruct",
+        "scx-gemma-4-31B-it",
+    ]
+    assert model_client.call_metadata()["model"] == "scx-gemma-4-31B-it"
+
+
+@pytest.mark.parametrize(("fallback", "status", "body", "expected"), [
+    (True, 429, b'{"error":{"message":"Key budget exceeded"}}', "gateway_budget"),
+    (True, 401, b"", "http_401"),
+    (False, 503, b"", "http_503"),
+])
+def test_fallback_stops_for_key_errors_and_is_disabled_for_evaluations(
+        monkeypatch, fallback, status, body, expected):
+    monkeypatch.setenv("LITELLM_API_KEY", "test-only")
+    attempts = []
+
+    def open_request(request, timeout):
+        attempts.append(json.loads(request.data)["model"])
+        raise HTTPError(request.full_url, status, "Gateway error", {}, io.BytesIO(body))
+
+    monkeypatch.setattr(model_client, "urlopen", open_request)
+    with pytest.raises(model_client.ModelError) as caught:
+        model_client.chat([], fallback=fallback)
+    assert caught.value.code == expected
+    assert attempts == ["scx-gpt-oss-120b"]

@@ -25,7 +25,7 @@ Derived from existing synthetic case VET-SYN-081, version 1, family VET-FAM-041,
   "ageYears": 8.0,
   "sex": "neutered male",
   "presentingConcern": "Dropping food",
-  "openingStatement": "I'm worried about Simba because of dropping food.",
+  "openingStatement": "Simba goes over to his food, but he keeps dropping it when he tries to eat.",
   "suggestedQuestions": [
     "When did this start?",
     "What changes have you observed in Simba?",

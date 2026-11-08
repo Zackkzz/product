@@ -25,7 +25,7 @@ Derived from existing synthetic case VET-SYN-019, version 1, family VET-FAM-010,
   "ageYears": 4.0,
   "sex": "spayed female",
   "presentingConcern": "Diarrhoea and vomiting",
-  "openingStatement": "I'm worried about Pippa because of diarrhoea and vomiting.",
+  "openingStatement": "Pippa's had diarrhoea and she's been sick too. I'm a bit worried about her.",
   "suggestedQuestions": [
     "When did this start?",
     "What changes have you observed in Pippa?",

@@ -18,7 +18,7 @@ def main(argv=None):
     execute.add_argument("--responses", type=Path, help="Replay JSON object keyed by example ID; no network")
     execute.add_argument("--output", type=Path, required=True)
     execute.add_argument("--no-weave", action="store_true", help="Keep this live run local")
-    execute.add_argument("--weave-project", help="Override WEAVE_PROJECT for automatic upload")
+    execute.add_argument("--weave-project", help="Explicitly upload to ENTITY/PROJECT")
     rescore_parser = commands.add_parser("rescore", help="Apply revised assertions to saved responses without inference")
     rescore_parser.add_argument("--run", type=Path, required=True)
     rescore_parser.add_argument("--suite", type=Path, default=DEFAULT_SUITE)
@@ -32,7 +32,7 @@ def main(argv=None):
         compare.add_argument("--min-pass-rate", type=float, default=DEFAULT_MIN_PASS_RATE)
         compare.add_argument("--max-drop", type=float, default=0.0)
         compare.add_argument("--no-weave", action="store_true", help="Keep this comparison local")
-        compare.add_argument("--weave-project", help="Override WEAVE_PROJECT for automatic upload")
+        compare.add_argument("--weave-project", help="Explicitly upload to ENTITY/PROJECT")
         if name == "report":
             compare.add_argument("--output", type=Path, required=True)
     publish = commands.add_parser("publish", help="Upload saved runs and their dataset to W&B Weave")
@@ -76,7 +76,7 @@ def main(argv=None):
                 record = run(suite, args.variant, args.repeats, responses)
             write_record(args.output, record)
             result = check(record)
-            if record['mode'] == 'live' and not args.no_weave:
+            if record['mode'] == 'live' and args.weave_project and not args.no_weave:
                 from scripts.product import load_environment
                 load_environment()
                 from evals.auto_publish import automatic_publish
@@ -90,7 +90,7 @@ def main(argv=None):
                 args.output.parent.mkdir(parents=True, exist_ok=True)
                 with args.output.open("x", encoding="utf-8") as stream:
                     stream.write(render_report(candidate, result))
-            if candidate['mode'] == 'live' and not args.no_weave:
+            if candidate['mode'] == 'live' and args.weave_project and not args.no_weave:
                 from scripts.product import load_environment
                 load_environment()
                 from evals.auto_publish import automatic_publish

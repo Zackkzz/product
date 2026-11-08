@@ -86,9 +86,16 @@ def validate_verdict(verdict, owner_memory):
         raise ValueError('Judge decision contradicts listed defects')
 
 
-def verified_pass(row, output, memory, judgment):
+def verified_pass(row, output, memory, judgment, metadata=None):
     """Validate saved evidence without spending inference credits on comparison."""
-    if not judgment or judgment.get('error') or judgment.get('binding') != binding(row, output, memory, judgment.get('definition_hash')):
+    if not isinstance(judgment, dict) or judgment.get("error"):
+        return False
+    expected = metadata["definition_hash"] if metadata else definition_hash()
+    if judgment.get("definition_hash", expected if not metadata else None) != expected:
+        return False
+    if metadata and judgment.get("model") != metadata["model"]:
+        return False
+    if judgment.get("binding") != binding(row, output, memory, expected):
         return False
     try:
         validate_verdict(judgment['verdict'], memory)

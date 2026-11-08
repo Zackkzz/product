@@ -64,7 +64,7 @@ export function useLocalVoice(scope: string, onTranscript: (text: string) => voi
       recorder.current = recording;
       const chunks: Blob[] = [];
       let bytes = 0;
-      recording.ondataavailable = (event) => { if (current !== version.current) return; chunks.push(event.data); bytes += event.data.size; if (bytes > 10 * 1024 * 1024) stopAll(); };
+      recording.ondataavailable = (event) => { if (current !== version.current) return; chunks.push(event.data); bytes += event.data.size; if (bytes > 10 * 1024 * 1024) { stopAll(); setError("That recording is too large. Try a shorter question."); } };
       recording.onerror = () => { if (current === version.current) { stopAll(); setError("Recording failed. Try again or type your question."); } };
       recording.onstop = async () => {
         media.getTracks().forEach((track) => track.stop());
@@ -74,7 +74,7 @@ export function useLocalVoice(scope: string, onTranscript: (text: string) => voi
         setListening(false); setTranscribing(true);
         const controller = new AbortController(); request.current = controller;
         try {
-          const response = await fetch("/api/speech/transcriptions", { method: "POST", body: new Blob(chunks, { type: recording.mimeType || "audio/webm" }), signal: controller.signal });
+          const response = await fetch("/api/speech/transcriptions", { method: "POST", body: new Blob(chunks, { type: recording.mimeType || "audio/webm" }), signal: AbortSignal.any([controller.signal, AbortSignal.timeout(35_000)]) });
           if (!response.ok) throw await responseError(response);
           const result = await response.json() as { text: string };
           if (current === version.current && result.text?.trim()) transcriptCallback.current(result.text.trim());
@@ -85,13 +85,13 @@ export function useLocalVoice(scope: string, onTranscript: (text: string) => voi
         }
       };
       recording.start(250); setStarting(false); setListening(true);
-      timer.current = setTimeout(() => { if (recording.state === "recording") recording.stop(); }, 60_000);
+      timer.current = setTimeout(() => { if (recording.state === "recording") recording.stop(); }, 59_000);
     } catch (failure) {
       if (current === version.current) { stopAll(); setError(failure instanceof Error ? failure.message : "Microphone access failed."); }
     }
   };
 
-  const play = async (caseId: string, messageId: string) => {
+  const play = async (caseId: string, messageId: string, attemptId: string) => {
     if (muted || listening || transcribing || starting) return;
     const same = playback?.id === messageId;
     stopAll(); setError("");
@@ -100,7 +100,7 @@ export function useLocalVoice(scope: string, onTranscript: (text: string) => voi
     const controller = new AbortController(); request.current = controller;
     setPlayback({ id: messageId, loading: true });
     try {
-      const response = await fetch("/api/speech/syntheses", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ caseId, messageId }), signal: controller.signal });
+      const response = await fetch("/api/speech/syntheses", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ caseId, messageId, attemptId }), signal: AbortSignal.any([controller.signal, AbortSignal.timeout(35_000)]) });
       if (!response.ok) throw await responseError(response);
       const blob = await response.blob();
       if (current !== version.current) return;

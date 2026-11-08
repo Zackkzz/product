@@ -99,3 +99,17 @@ def test_completeness_followup_keeps_original_case_facts_and_requirements():
     assert followup['provenance']['source_suite_hash']==digest(original)
     assert 'not a new held-out study' in followup['provenance']['purpose']
     assert set(followup['provenance']['reported_regressions']) <= {row['id'] for row in expected}
+
+
+def test_semantic_rubric_rejects_additional_assertion_and_forged_definition():
+    suite = load_suite(DEST / "development.json")
+    row = suite["examples"][0]
+    memory = evidence_for(suite, row["case_id"])
+    verdict = {"passed": True, "reason": "Matched", "source_quotes": [memory.splitlines()[0]],
+               "unsupported_claims": [], "missing_requirements": []}
+    forged = {"definition_hash": "different-judge", "binding": binding(row, "Answer", memory, "different-judge"),
+              "verdict": verdict, "error": None}
+    assert not verified_pass(row, "Answer", memory, forged)
+    row["assertions"].append({"id": "another_rubric", "type": "rubric", "value": "Different requirement"})
+    with pytest.raises(ValueError, match="Only one semantic rubric"):
+        validate_suite(suite)

@@ -1,3 +1,6 @@
+export const QUESTION_LIMIT = 1000;
+export const DECISION_LIMIT = 1500;
+
 export type Phase = "library" | "history" | "differentials" | "examination" | "investigations" | "debrief";
 export type InferenceSource = "scx";
 export type Message = { role: "owner" | "student"; text: string; source?: InferenceSource; messageId?: string };
@@ -18,8 +21,10 @@ export type CaseSummary = {
   investigations: Investigation[];
 };
 export type CaseData = CaseSummary & {
+  attemptId: string;
   openingMessageId?: string;
-  inferenceModel: string;
+  voiceEnabled?: boolean;
+  inferenceModel: string | null;
   inferenceMode: string;
 };
 export type Score = { total: number; max: number; indicators: { label: string; met: boolean; analysis?: string; evidence?: { source: string; quote: string }[] }[] };

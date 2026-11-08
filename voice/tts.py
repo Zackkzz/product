@@ -46,7 +46,7 @@ class LocalTTS:
         chunks = []
         for result in self.model.generate(
             text=text, voice=str(self.voice_path), lang_code=self.language,
-            speed=DELIVERY_SPEEDS[delivery],
+            speed=DELIVERY_SPEEDS[delivery] + (0.025 if retry else 0),
         ):
             audio = np.asarray(result.audio, dtype=np.float32).reshape(-1)
             if len(audio):

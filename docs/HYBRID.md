@@ -2,12 +2,15 @@
 
 The Python API sends owner dialogue, checklist coverage, and personalised feedback through the course LiteLLM gateway, which routes to the selected SCX.ai models. The approved logical model names (mapped to gateway IDs with a `scx-` prefix) are: `gpt-oss-120b`, `MiniMax-M2.7`, `Meta-Llama-3.3-70B-Instruct`, and `gemma-4-31B-it`. Defaults are GPT-OSS-120B for dialogue, coverage, and feedback; these assignments are provisional until case-specific evaluation. Citation validation remains in Python. Raw microphone audio and TTS text processing stay in the local voice service.
 
+
+Interactive owner replies, checklist coverage, and written feedback try their configured model first. The default order is GPT-OSS-120B, MiniMax M2.7, Meta Llama 3.3 70B Instruct, then Gemma 4 31B IT. Failover runs within a shared request timeout and skips a fallback if it was already tried as the primary. Authentication failures and exhausted key budgets stop the chain. Evaluation runs stay on their configured model.
+
 ## First setup
 
-Use Node.js 20.9+, `uv`, and Python 3.11 or 3.12 for speech. `uv` selects the separate voice environment automatically. The application API continues to use its existing environment.
+Use Node.js 22, `uv`, and Python 3.11 or 3.12 for speech. `uv` selects the separate voice environment automatically. The application API continues to use its existing environment.
 
 ```sh
-npm install
+npm ci
 uv sync --project backend --locked
 cp .env.example .env.local
 # Edit .env.local and set LITELLM_API_KEY and LITELLM_BASE_URL.
@@ -23,13 +26,15 @@ Open http://127.0.0.1:3000/prototype. `product` loads `.env` followed by `.env.l
 | --- | --- |
 | `npm run product` | Local voice on 8002, Python API on 8000, Next.js on 3000 |
 | `npm run frontend` | Next.js only; `-- --port 3001` overrides its default |
-| `npm run prototype` | API and Next.js only, useful for browser tests; shell configuration is required for real inference |
+| `npm run prototype` | API and Next.js in development mode |
+| `npm run product:text` | Development mode with typed questions and speech controls hidden |
+| `npm run demo` | Serve the optimized text-only build after `npm run build` |
 | `npm run voice` | Local voice service only |
 | `npm run voice:setup` | Explicit voice dependency/model setup |
 
 ## Voice interaction
 
-Press the microphone, speak, and press Stop. Recordings stop automatically after 60 seconds; uploads are capped at 10 MiB. The browser records audio using MediaRecorder rather than browser cloud speech recognition. The local service decodes supported browser containers with PyAV and transcribes English speech on CPU. Review/edit the transcript before Send. Starting recording stops owner playback.
+Press the microphone, speak, and press Stop. Recordings stop automatically just before the 60-second limit; uploads are capped at 10 MiB. The browser records audio using MediaRecorder rather than browser cloud speech recognition. The local service decodes supported browser containers with PyAV and transcribes English speech on CPU. Review/edit the transcript before Send. Starting recording stops owner playback.
 
 Each owner message, including the opening statement, has Play/Stop controls. Play retrieves a WAV generated from that exact server-stored reply; retry/replay never calls the dialogue model. Mute disables playback. Speech failure preserves text. Case changes, stage changes, resets and unmounts cancel pending voice requests, release microphone tracks, stop audio, revoke audio URLs, and discard stale results.
 
@@ -46,23 +51,24 @@ The owner generation call requests a JSON object containing `reply` and `deliver
 | `uncertain` | Slower pace (0.94×) |
 | `reassured` | Relaxed pace (0.98×) |
 
-Opening statements use `concerned`, matching the existing concerned-owner case roles. Subsequent profiles follow the scenario and conversation; there is no keyword-based emotion detector. Text and delivery are stored together in the short-lived message capability. The browser submits only a case/message ID for playback and cannot override the speaker, delivery, or TTS instruction. Changing a profile never authorizes new clinical facts. Kokoro does not support natural-language emotion instructions. The four profiles map only to code-owned pace settings, preserving the speaker and accepted text; they do not guarantee emotional expression. Synthesis joins all generated segments into one WAV, with at most one retry if content verification fails. Both attempts keep the same text, speaker and profile. Local Whisper checks each synthesized utterance against the accepted text; obvious drift or lost negation produces a retryable audio error while preserving chat text. Minor transcription differences are tolerated. This guard is not a clinical validator and may reject correctly spoken unusual terms; listening review and hardware latency measurements remain necessary.
+Opening statements use `concerned`, matching the existing concerned-owner case roles. Subsequent profiles follow the scenario and conversation; there is no keyword-based emotion detector. Text and delivery are stored together in the short-lived message capability. The browser submits the case, attempt and message IDs for playback and cannot override the speaker, delivery, or TTS instruction. Changing a profile never authorizes new clinical facts. Kokoro does not support natural-language emotion instructions. The four profiles map only to code-owned pace settings, preserving the speaker and accepted text; they do not guarantee emotional expression. Synthesis joins all generated segments into one WAV, with at most one retry if content verification fails. Both attempts keep the same text, speaker and profile. Local Whisper checks each synthesized utterance against the accepted text; obvious drift or lost negation produces a retryable audio error while preserving chat text. Minor transcription differences are tolerated. This guard is not a clinical validator and may reject correctly spoken unusual terms; listening review and hardware latency measurements remain necessary.
 
 ## API and runtime boundaries
 
-The browser uses same-origin `/api/*` routes, proxied by Next.js to Python. The LiteLLM virtual key remains server-side. Python calls the configured course LiteLLM chat-completions endpoint. `LITELLM_BASE_URL` selects the gateway and `LITELLM_API_KEY` holds the virtual key. Existing `ENDPOINT` and `SCX_API_KEY` settings remain supported aliases; there is no direct-provider fallback. Owner prompts receive only owner-visible case memory; feedback may receive the full selected case. Provider reasoning fields are excluded from user-visible output.
+The browser uses same-origin `/api/*` routes, proxied by Next.js to Python. The LiteLLM virtual key remains server-side. Python calls the configured course LiteLLM chat-completions endpoint. `LITELLM_BASE_URL` selects the gateway and `LITELLM_API_KEY` holds the virtual key. Existing `ENDPOINT` and `SCX_API_KEY` settings remain supported aliases; there is no direct-provider fallback. Owner prompts receive only owner-visible case memory; feedback uses the checklist, case teaching point, and released results. Provider reasoning fields are excluded from user-visible output.
 
 | Endpoint | Input / result |
 | --- | --- |
 | `POST /api/speech/transcriptions` | Audio bytes with an audio MIME type → editable `{text}` |
-| `POST /api/owner` | Question, case and history → reply, delivery profile, source `scx`, model, random message ID |
-| `GET /api/case?id=...` | Public case plus opening-message capability |
-| `POST /api/speech/syntheses` | Case ID and message ID → `audio/wav` |
+| `POST /api/owner` | Question, case ID, attempt ID and optional retry ID → reply, delivery profile, source `scx`, model, random message ID |
+| `GET /api/case?id=...` | Public case, attempt ID, and opening-message capability |
+| `POST /api/speech/syntheses` | Case, attempt and message IDs → `audio/wav` |
 | `GET /api/speech/health` | Local service readiness and installed model IDs |
+| `GET /api/readiness` | Gateway configuration status. Budget and connectivity are checked by a real request. |
 
-Reply capabilities expire after 15 minutes and the cache is bounded to 128 entries. They are random bearer tokens bound to the case, not authentication or persisted sessions. Clients cannot supply arbitrary synthesis text or reference paths. Verified WAV audio is cached in the voice service by exact text and delivery profile. The loaded model and fixed voice are shared for the lifetime of that cache. Repeat playback, including identical replies with different message IDs, reuses the audio without Kokoro synthesis or Whisper verification. The least recently used entries are evicted above 128 items or 64 MiB; failures and oversized audio are not cached. Restarting the voice service clears the cache. Message capabilities are still checked by the API before every playback request. The voice service binds to loopback, runs one inference request at a time, and rejects concurrent requests with a retryable busy response. Models are loaded once per service lifetime.
+Reply capabilities expire after 15 minutes and the cache is bounded to 128 entries. A valid attempt can recover playback from the originally accepted reply. They are random bearer tokens bound to the case, not authentication or persisted sessions. Clients cannot supply arbitrary synthesis text or reference paths. Verified WAV audio is cached in the voice service by exact text and delivery profile. The loaded model and fixed voice are shared for the lifetime of that cache. Repeat playback, including identical replies with different message IDs, reuses the audio without Kokoro synthesis or Whisper verification. The least recently used entries are evicted above 128 items or 64 MiB; failures and oversized audio are not cached. Restarting the voice service clears the cache. Message capabilities are still checked by the API before every playback request. The voice service binds to loopback, runs one inference request at a time, and rejects concurrent requests with a retryable busy response. Models are loaded once per service lifetime.
 
-This is a single-machine development topology. For hosted deployment, local means infrastructure controlled by the project; microphone audio travels to that server, but not to SCX.ai. A production deployment still needs authentication, per-user quotas, isolation, and capacity planning.
+This is a single-machine development topology. For hosted deployment, local means infrastructure controlled by the project; microphone audio travels to that server, but not to SCX.ai. A shared production deployment needs authentication, per-user quotas, durable session isolation, and capacity planning. Attempt tokens in this demo expire after one hour of inactivity and are lost on API restart.
 
 ## Verification
 

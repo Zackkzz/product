@@ -25,7 +25,7 @@ Derived from existing synthetic case VET-SYN-073, version 1, family VET-FAM-037,
   "ageYears": 1.0,
   "sex": "neutered male",
   "presentingConcern": "Sneezing and nasal discharge",
-  "openingStatement": "I'm worried about Nori because of sneezing and nasal discharge.",
+  "openingStatement": "Nori's been sneezing and his nose is runny. Could you have a look at him?",
   "suggestedQuestions": [
     "When did this start?",
     "What changes have you observed in Nori?",

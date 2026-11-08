@@ -25,7 +25,7 @@ Derived from existing synthetic case VET-SYN-077, version 1, family VET-FAM-039,
   "ageYears": 4.0,
   "sex": "neutered male",
   "presentingConcern": "One day of vomiting",
-  "openingStatement": "I'm worried about Bowie because of one day of vomiting.",
+  "openingStatement": "Bowie started throwing up yesterday. I wanted to get him checked.",
   "suggestedQuestions": [
     "When did this start?",
     "What changes have you observed in Bowie?",

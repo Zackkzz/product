@@ -12,8 +12,11 @@ do not credit facts from the case or assume the student asked unrecorded questio
 Consider meaning, negation and uncertainty, rather than keyword matches.
 History points require an actual question eliciting that history. A diagnosis considered
 requires a differential or diagnosis considering it, not merely rejecting it.
-Test criteria require all named investigations in selectedTests. Use the supplied
-case rubric to interpret the criteria; never credit case facts as student evidence.
+For history points cite only questions that directly seek the named history.
+For a diagnosis considered cite the diagnosis field of a differential or the
+preferred diagnosis. Do not credit unrelated quotes, even if they are verbatim.
+Investigation selections are verified separately by the server.
+Use the supplied case rubric to interpret the criteria; never credit case facts as student evidence.
 Return JSON: {"indicators": [{"label": "exact supplied label", "met": true,
 "analysis": "brief explanation of why the evidence supports this point",
 "evidence": [{"source": "exact source key", "quote": "verbatim excerpt"}]}]}.
@@ -52,25 +55,38 @@ def student_sources(payload, investigations=None):
     return sources
 
 
-def analyze_coverage(payload, score, *, case=None):
+def analyze_coverage(payload, score, *, case=None, fallback=False):
     """Return model-assessed indicators only when every citation can be verified."""
     case = case or CASES[DEFAULT_CASE_ID]
     sources = student_sources(payload, case["investigations"])
     labels = [item["label"] for item in score["indicators"]]
+    selected = {key.removeprefix("selectedTests.") for key in sources if key.startswith("selectedTests.")}
+    required_tests = case["requiredInvestigationIds"]
     try:
         response = chat([
             {"role": "system", "content": SYSTEM},
             {"role": "user", "content": json.dumps({"points": labels, "sources": sources, "case_rubric": case["diagnosis"]})},
-        ], task="coverage", max_tokens=1800, temperature=0, json_output=True)
+        ], task="coverage", max_tokens=1800, temperature=0, json_output=True, fallback=fallback)
         result = json.loads(response)
         items = result["indicators"]
         if not isinstance(items, list) or len(items) != len(labels):
             raise ValueError("Incomplete checklist")
         validated = {}
         for item in items:
-            label, met, analysis, evidence = (item[key] for key in ("label", "met", "analysis", "evidence"))
+            label = item["label"]
             if not isinstance(label, str) or label not in labels or label in validated:
                 raise ValueError("Invalid checklist label")
+            if label.endswith(" selected"):
+                citations = [{"source": f"selectedTests.{key}", "quote": sources[f"selectedTests.{key}"]}
+                             for key in required_tests if key in selected]
+                met = len(citations) == len(required_tests)
+                validated[label] = {
+                    "label": label, "met": met, "evidence": citations if met else [],
+                    "analysis": "You requested the required investigations." if met
+                                else "The attempt is missing at least one required investigation.",
+                }
+                continue
+            met, analysis, evidence = (item[key] for key in ("met", "analysis", "evidence"))
             if type(met) is not bool or not isinstance(analysis, str) or not 0 < len(analysis.strip()) <= 500:
                 raise ValueError("Invalid analysis")
             if not isinstance(evidence, list) or len(evidence) > 4 or bool(evidence) != met:
@@ -82,6 +98,16 @@ def analyze_coverage(payload, score, *, case=None):
                         or not isinstance(quote, str) or not quote.strip() or quote not in sources[source]):
                     raise ValueError("Unsupported citation")
                 citations.append({"source": source, "quote": quote})
+            if label.endswith(" considered"):
+                matches = all(citation["source"] == "finalDiagnosis" or (
+                    citation["source"].startswith("differentials[") and citation["source"].endswith("].diagnosis"))
+                    for citation in citations)
+            else:
+                matches = all(citation["source"].startswith("questions[") for citation in citations)
+            if met and not matches:
+                met, citations = False, []
+                analysis = ("Record this diagnosis as a differential or preferred diagnosis."
+                            if label.endswith(" considered") else "Ask an owner question about this topic.")
             validated[label] = {"label": label, "met": met, "analysis": analysis.strip(), "evidence": citations}
         indicators = [validated[label] for label in labels]
         return {"total": sum(item["met"] for item in indicators), "max": len(labels), "indicators": indicators}, "scx"

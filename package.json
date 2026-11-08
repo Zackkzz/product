@@ -7,7 +7,7 @@
     "ollama": "bash scripts/ollama.sh",
     "prototype": "uv run --project backend --locked python scripts/prototype.py",
     "build": "next build",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "uv run --project backend --locked python -m pytest backend/tests evals/tests",
     "test:e2e": "playwright test --config tests/playwright.config.ts",
     "test:all": "npm run typecheck && npm test && npm run test:e2e",
@@ -16,10 +16,15 @@
     "eval:run": "uv run --project backend --locked python -m evals run",
     "eval:check": "uv run --project backend --locked python -m evals check",
     "eval:report": "uv run --project backend --locked python -m evals report",
-    "eval:publish": "uv run --project tests/weave --locked python -m evals publish"
+    "eval:publish": "uv run --project tests/weave --locked python -m evals publish",
+    "demo": "uv run --project backend --locked python scripts/prototype.py --production --text-only",
+    "start": "next start --hostname 127.0.0.1",
+    "product:text": "uv run --project backend --locked python scripts/prototype.py --text-only"
   },
   "dependencies": {
-    "next": "16.2.6",
+    "@fontsource-variable/dm-sans": "5.3.0",
+    "@fontsource-variable/manrope": "5.3.0",
+    "next": "16.4.5",
     "react": "19.2.6",
     "react-dom": "19.2.6"
   },

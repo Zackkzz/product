@@ -93,3 +93,14 @@ def test_non_molly_case_supplies_its_own_rubric_and_investigations(monkeypatch):
         return json.dumps(model_result(score))
     monkeypatch.setattr("backend.coverage.chat", infer)
     assert analyze_coverage({"selectedTests": ["test-1"]}, score, case=case)[1] == "scx"
+
+
+def test_unrelated_note_cannot_earn_history_or_diagnosis_credit(monkeypatch):
+    payload = {"note": "hello", "selectedTests": ["glucose"]}
+    score = debrief(payload)["score"]
+    result = model_result(score)
+    for point in result["indicators"]:
+        point.update(met=True, evidence=[{"source": "note", "quote": "hello"}])
+    monkeypatch.setattr("backend.coverage.chat", lambda *args, **kwargs: json.dumps(result))
+    assert analyze_coverage(payload, score)[0]["total"] == 0
+    assert analyze_coverage({**payload, "selectedTests": ["glucose", "urinalysis"]}, score)[0]["total"] == 1

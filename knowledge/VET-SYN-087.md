@@ -25,7 +25,7 @@ Derived from existing synthetic case VET-SYN-087, version 1, family VET-FAM-044,
   "ageYears": 5.0,
   "sex": "neutered male",
   "presentingConcern": "Swelling near the tail",
-  "openingStatement": "I'm worried about Tiger because of swelling near the tail.",
+  "openingStatement": "I noticed a swelling near Tiger's tail. That's why I've brought him in.",
   "suggestedQuestions": [
     "When did this start?",
     "What changes have you observed in Tiger?",

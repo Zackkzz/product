@@ -25,7 +25,7 @@ Derived from existing synthetic case VET-SYN-011, version 1, family VET-FAM-006,
   "ageYears": 9.0,
   "sex": "spayed female",
   "presentingConcern": "Cough with reduced energy",
-  "openingStatement": "I'm worried about Daisy because of cough with reduced energy.",
+  "openingStatement": "Daisy's been coughing, and she doesn't seem to have her usual energy.",
   "suggestedQuestions": [
     "When did this start?",
     "What changes have you observed in Daisy?",

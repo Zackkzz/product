@@ -3,12 +3,13 @@ import argparse
 import json
 from pathlib import Path
 
-from evals.auto_publish import DEFAULT_PROJECT
+from evals.weave_export import validate_project
 from evals.runner import digest
 from evals.study import DEST
 
 
-def publish(directory, project=DEFAULT_PROJECT):
+def publish(directory, project):
+    validate_project(project)
     import weave
     directory=Path(directory)
     weave.init(project)
@@ -55,5 +56,5 @@ if __name__=='__main__':
     from scripts.product import load_environment
     load_environment()
     parser=argparse.ArgumentParser();parser.add_argument('--directory',required=True,type=Path)
-    parser.add_argument('--project',default=DEFAULT_PROJECT)
+    parser.add_argument('--project',required=True)
     args=parser.parse_args();publish(args.directory,args.project)

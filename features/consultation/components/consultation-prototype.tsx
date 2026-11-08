@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { apiRequest } from "../api";
+import { ApiError, apiRequest } from "../api";
+import { DECISION_LIMIT, QUESTION_LIMIT } from "../contracts";
 import { useLocalVoice } from "../use-local-voice";
 import type { CaseData, CaseSummary, Differential, Feedback, Finding, InferenceSource, InvestigationResult, Message, Phase, Score } from "../contracts";
 import { CoverageAnalysis } from "./coverage-analysis";
@@ -26,9 +27,18 @@ function Logo() {
   );
 }
 
-export function ConsultationPrototype() {
+function serviceMessage(error: unknown, fallback: string) {
+  return error instanceof ApiError && error.code ? error.message : fallback;
+}
+
+export function ConsultationPrototype({ showDiagnostics = false }: { showDiagnostics?: boolean }) {
   // Leaving or restarting an attempt invalidates any pending response from that attempt.
   const requestVersion = useRef(0);
+  const request = useRef<AbortController | null>(null);
+  const turn = useRef<{ id: string; text: string } | null>(null);
+  const turnSequence = useRef(0);
+  const [catalogRequest, setCatalogRequest] = useState(0);
+  const [catalogLoading, setCatalogLoading] = useState(true);
   const caseStripRef = useRef<HTMLDivElement>(null);
   const caseScrollPositions = useRef(new WeakMap<HTMLDivElement, number>());
   const conversationRef = useRef<HTMLDivElement>(null);
@@ -57,12 +67,30 @@ export function ConsultationPrototype() {
   const [finalDiagnosis, setFinalDiagnosis] = useState("");
   const [management, setManagement] = useState("");
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [reviewedDecision, setReviewedDecision] = useState({ note: "", finalDiagnosis: "", management: "" });
+
+  const beginRequest = () => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    return { version: ++requestVersion.current, signal: controller.signal };
+  };
 
   useEffect(() => {
-    apiRequest<{ cases: CaseSummary[] }>("/api/cases")
-      .then((data) => setCases(data.cases))
-      .catch(() => setApiError("The Python case service is unavailable. Restart the prototype and reload this page."));
-  }, []);
+    const controller = new AbortController();
+    apiRequest<{ cases: CaseSummary[] }>("/api/cases", undefined, controller.signal)
+      .then((data) => {
+        if (!Array.isArray(data?.cases)) throw new Error("Invalid case list");
+        setCases(data.cases);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setApiError("The case library could not load. Try again.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setCatalogLoading(false);
+      });
+    return () => controller.abort();
+  }, [catalogRequest]);
 
   useEffect(() => {
     if (phase !== "library") return;
@@ -85,7 +113,7 @@ export function ConsultationPrototype() {
     if (!heading) return;
     heading.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "instant" });
-  }, [phase]);
+  }, [phase, cases.length]);
 
   // Follow new replies only when the student has not scrolled away to read history.
   useEffect(() => {
@@ -142,68 +170,91 @@ export function ConsultationPrototype() {
 
   useEffect(() => () => {
     ++requestVersion.current;
+    request.current?.abort();
     recordTransition.current?.skipTransition();
     document.documentElement.classList.remove("record-handoff");
   }, []);
 
   const askOwner = async (text: string) => {
     const trimmed = text.trim();
-    if (!trimmed || busy || listening || transcribing || voiceStarting) return;
+    if (!trimmed || !caseData || busy || listening || transcribing || voiceStarting) return;
+    if ([...trimmed].length > QUESTION_LIMIT) {
+      setApiError("Keep each question under " + QUESTION_LIMIT + " characters.");
+      return;
+    }
     voice.stopAll();
-    const version = ++requestVersion.current;
+    const { version, signal } = beginRequest();
+    const submittedDraft = question;
+    if (turn.current?.text !== trimmed) turn.current = { id: String(++turnSequence.current), text: trimmed };
+    const turnId = turn.current.id;
     setBusy(true); setApiError(""); setPendingQuestion(trimmed);
     try {
-      const { reply, source, messageId } = await apiRequest<{ reply: string; source: InferenceSource; messageId: string }>("/api/owner", { caseId: caseData?.id, question: trimmed, history: messages });
+      const { reply, source, messageId } = await apiRequest<{ reply: string; source: InferenceSource; messageId: string }>("/api/owner", { caseId: caseData.id, attemptId: caseData.attemptId, question: trimmed, turnId }, signal);
       if (version !== requestVersion.current) return;
+      if (typeof reply !== "string" || !reply.trim() || source !== "scx") throw new Error("Invalid owner response");
       setMessageArrival(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? null : messages.length);
       setMessages((previous) => [...previous, { role: "student", text: trimmed }, { role: "owner", text: reply, source, messageId }]);
-      setQuestion("");
-    } catch {
+      turn.current = null;
+      if (submittedDraft.trim() === trimmed) {
+        setQuestion((draft) => draft === submittedDraft ? "" : draft);
+      }
+    } catch (error) {
       if (version !== requestVersion.current) return;
-      setApiError("The owner could not respond. Please try again.");
+      setQuestion((draft) => draft || trimmed);
+      setApiError(serviceMessage(error, "The owner could not respond. Please try again."));
     } finally {
       if (version === requestVersion.current) { setBusy(false); setPendingQuestion(""); }
     }
   };
 
   const showExamination = async () => {
-    const version = ++requestVersion.current;
+    if (!caseData || busy) return;
+    const { version, signal } = beginRequest();
     setBusy(true); setApiError("");
     try {
-      const data = await apiRequest<{ findings: Finding[] }>("/api/examination", { caseId: caseData?.id });
+      const data = await apiRequest<{ findings: Finding[] }>("/api/examination", { caseId: caseData.id, attemptId: caseData.attemptId }, signal);
       if (version !== requestVersion.current) return;
+      if (!Array.isArray(data?.findings)) throw new Error("Invalid examination response");
       setFindings(data.findings);
       setPhase("examination");
-    } catch {
+    } catch (error) {
       if (version !== requestVersion.current) return;
-      setApiError("The examination could not be loaded. Try again.");
+      setApiError(serviceMessage(error, "The examination could not be loaded. Try again."));
     } finally {
       if (version === requestVersion.current) setBusy(false);
     }
   };
 
   const showResults = async () => {
-    const version = ++requestVersion.current;
+    if (!caseData || busy) return;
+    const { version, signal } = beginRequest();
     setBusy(true); setApiError("");
     try {
-      const data = await apiRequest<{ results: InvestigationResult[] }>("/api/investigations", { caseId: caseData?.id, ids: selectedTests.filter((id) => !results.some((item) => item.id === id)) });
+      const data = await apiRequest<{ results: InvestigationResult[] }>("/api/investigations", { caseId: caseData.id, attemptId: caseData.attemptId, ids: selectedTests.filter((id) => !results.some((item) => item.id === id)) }, signal);
       if (version !== requestVersion.current) return;
+      if (!Array.isArray(data?.results)) throw new Error("Invalid investigation response");
       setResults((previous) => [...previous.filter((item) => !data.results.some((next) => next.id === item.id)), ...data.results]);
-    } catch {
+    } catch (error) {
       if (version !== requestVersion.current) return;
-      setApiError("The investigation results could not be loaded. Try again.");
+      setApiError(serviceMessage(error, "The investigation results could not be loaded. Try again."));
     } finally {
       if (version === requestVersion.current) setBusy(false);
     }
   };
 
   const showDebrief = async () => {
-    const version = ++requestVersion.current;
+    if (!caseData || busy) return;
+    const { version, signal } = beginRequest();
     setBusy(true); setApiError("");
+    const decision = { note, finalDiagnosis, management };
     try {
-      const data = await apiRequest<Feedback>("/api/debrief", { caseId: caseData?.id, questions, differentials, revision, note, finalDiagnosis, management, selectedTests: results.map((item) => item.id) });
+      const data = await apiRequest<Feedback>("/api/debrief", { caseId: caseData.id, attemptId: caseData.attemptId, differentials, revision, ...decision }, signal);
       if (version !== requestVersion.current) return;
+      if (!Array.isArray(data?.score?.indicators) || typeof data.personalizedFeedback !== "string") {
+        throw new Error("The debrief response could not be read. Please try again.");
+      }
       setFeedback(data);
+      setReviewedDecision(decision);
       setPhase("debrief");
     } catch (error) {
       if (version !== requestVersion.current) return;
@@ -218,6 +269,8 @@ export function ConsultationPrototype() {
     recordTransition.current = null;
     document.documentElement.classList.remove("record-handoff");
     ++requestVersion.current;
+    request.current?.abort();
+    turn.current = null;
     voice.stopAll();
     setBusy(false);
     followTranscript.current = true;
@@ -225,17 +278,19 @@ export function ConsultationPrototype() {
     setPhase("library"); setCaseData(null); setMessages([]); setQuestion(""); setPendingQuestion("");
     setDifferentials(Array.from({ length: 3 }, () => ({ diagnosis: "", evidence: "" })));
     setRevision(""); setFindings([]); setSelectedTests([]); setResults([]);
-    setNote(""); setFinalDiagnosis(""); setManagement(""); setFeedback(null); setApiError("");
+    setNote(""); setFinalDiagnosis(""); setManagement(""); setReviewedDecision({ note: "", finalDiagnosis: "", management: "" });
+    setFeedback(null); setApiError("");
   };
 
   const startCase = async (id: string) => {
     const opensFromLibrary = phase === "library";
     reset();
-    const version = ++requestVersion.current;
+    const { version, signal } = beginRequest();
     setBusy(true);
     try {
-      const data = await apiRequest<CaseData>(`/api/case?id=${encodeURIComponent(id)}`);
+      const data = await apiRequest<CaseData>(`/api/case?id=${encodeURIComponent(id)}`, undefined, signal);
       if (version !== requestVersion.current) return;
+      if (data?.id !== id || !data.attemptId || !Array.isArray(data.suggestedQuestions)) throw new Error("Invalid case response");
       const openCase = () => {
         // A skipped transition still runs its callback; never revive an abandoned attempt.
         if (version !== requestVersion.current) return;
@@ -273,12 +328,23 @@ export function ConsultationPrototype() {
     }
   };
 
-  const questions = messages.filter((message) => message.role === "student").map((message) => message.text);
   const score = feedback?.score ?? emptyScore;
   const state = { phase, messages, differentials, revision, findings, selectedTests, results, note, finalDiagnosis, management, feedback };
   const selectedCase = cases.find((item) => item.id === selectedCaseId) ?? cases[0];
 
-  if (!cases.length) return <div className="prototype-root"><header className="topbar"><Logo /></header><main className="loading-page">{apiError || "Loading case from Python…"}</main></div>;
+  if (!cases.length) return <div className="prototype-root">
+    <header className="topbar"><Logo /></header>
+    <main className="loading-page">
+      {catalogLoading ? <p role="status">Loading case library…</p> : <>
+        <p role={apiError ? "alert" : "status"}>{apiError || "There are no cases available."}</p>
+        <button className="text-button" type="button" onClick={() => {
+          setApiError("");
+          setCatalogLoading(true);
+          setCatalogRequest((current) => current + 1);
+        }}>Reload case library</button>
+      </>}
+    </main>
+  </div>;
 
   let content: React.ReactNode;
   if (phase === "history" && caseData) {
@@ -287,13 +353,13 @@ export function ConsultationPrototype() {
     content = <>
       <div className="section-heading"><h1 ref={mainHeadingRef} tabIndex={-1}>What could be going on?</h1></div>
       <DifferentialForm values={differentials} onChange={(index, field, value) => setDifferentials((previous) => previous.map((item, itemIndex) => itemIndex === index ? { ...item, [field]: value } : item))} />
-      <div className="stage-footer"><WorkflowAction caption="Back to" label="History" aria-label="← Back to history" tone="secondary" direction="back" onClick={() => setPhase("history")} /><WorkflowAction caption="Submit & view" label="Examination" aria-label="Submit & view examination" disabled={busy} onClick={showExamination} /></div>
+      <div className="stage-footer"><WorkflowAction caption="Back to" label="History" aria-label="← Back to history" tone="secondary" direction="back" disabled={busy} onClick={() => setPhase("history")} /><WorkflowAction caption="Submit & view" label="Examination" aria-label="Submit & view examination" disabled={busy} onClick={showExamination} /></div>
     </>;
   } else if (phase === "examination") {
     content = <>
       <div className="section-heading"><h1 ref={mainHeadingRef} tabIndex={-1}>Physical examination</h1></div>
       <div className="exam-roadmap route-horizontal">{findings.map((finding, index) => <div className="road-stop" key={finding.label}><span className="road-node" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span><div className="road-copy"><h3>{finding.label}</h3><strong>{finding.title}</strong><p>{finding.description}</p></div></div>)}</div>
-      <label className="field-block">How does the examination change your reasoning?<textarea value={revision} onChange={(event) => setRevision(event.target.value)} rows={5} /></label>
+      <label className="field-block">How does the examination change your reasoning?<textarea maxLength={DECISION_LIMIT} value={revision} onChange={(event) => setRevision(event.target.value)} rows={5} /></label>
       <div className="stage-footer"><WorkflowAction caption="Back to" label="Differentials" aria-label="← Back to differentials" tone="secondary" direction="back" onClick={() => setPhase("differentials")} /><WorkflowAction caption="Choose" label="Investigations" aria-label="Choose investigations" onClick={() => setPhase("investigations")} /></div>
     </>;
   } else if (phase === "investigations" && caseData) {
@@ -302,8 +368,8 @@ export function ConsultationPrototype() {
       <InvestigationWorkspace patientName={caseData.name} investigations={caseData.investigations} selected={selectedTests} results={results} busy={busy}
         onToggle={(id) => setSelectedTests((previous) => previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id])}
         onClear={() => setSelectedTests([])} onRequest={showResults} />
-      <div className="decision-fields decision-sheet"><h2>Clinical decision</h2><div className="decision-sheet-body"><section className="decision-line"><span className="decision-index" aria-hidden="true">01</span><label className="field-block"><span>Patient summary / clinical note</span><textarea value={note} onChange={(event) => setNote(event.target.value)} rows={4} /></label></section><section className="decision-line"><span className="decision-index" aria-hidden="true">02</span><label className="field-block"><span>Preferred diagnosis</span><input value={finalDiagnosis} onChange={(event) => setFinalDiagnosis(event.target.value)} /></label></section><section className="decision-line"><span className="decision-index" aria-hidden="true">03</span><label className="field-block"><span>Management decision</span><textarea value={management} onChange={(event) => setManagement(event.target.value)} rows={3} /></label></section></div></div>
-      <div className="stage-footer clinical-navigation"><WorkflowAction caption="Back to" label="Examination" aria-label="Back to examination" tone="secondary" direction="back" onClick={() => setPhase("examination")} /><WorkflowAction caption="Finish" label="Case" aria-label="Finish case" disabled={busy} onClick={showDebrief} /></div>
+      <div className="decision-fields decision-sheet"><h2>Clinical decision</h2><div className="decision-sheet-body"><section className="decision-line"><span className="decision-index" aria-hidden="true">01</span><label className="field-block"><span>Patient summary / clinical note</span><textarea maxLength={DECISION_LIMIT} disabled={busy} value={note} onChange={(event) => setNote(event.target.value)} rows={4} /></label></section><section className="decision-line"><span className="decision-index" aria-hidden="true">02</span><label className="field-block"><span>Preferred diagnosis</span><input maxLength={DECISION_LIMIT} disabled={busy} value={finalDiagnosis} onChange={(event) => setFinalDiagnosis(event.target.value)} /></label></section><section className="decision-line"><span className="decision-index" aria-hidden="true">03</span><label className="field-block"><span>Management decision</span><textarea maxLength={DECISION_LIMIT} disabled={busy} value={management} onChange={(event) => setManagement(event.target.value)} rows={3} /></label></section></div></div>
+      <div className="stage-footer clinical-navigation"><WorkflowAction caption="Back to" label="Examination" aria-label="Back to examination" tone="secondary" direction="back" disabled={busy} onClick={() => setPhase("examination")} /><WorkflowAction caption="Finish" label="Case" aria-label="Finish case" disabled={busy} onClick={showDebrief} /></div>
     </>;
   } else {
     content = <>
@@ -311,13 +377,13 @@ export function ConsultationPrototype() {
       <div className="score-card"><div><span className="eyebrow">PRACTICE CHECKLIST</span><strong>{score.total}<small> / {score.max}</small></strong></div><div className="score-bars">{score.indicators.map((indicator) => <span className={indicator.met ? "met" : ""} key={indicator.label} />)}</div></div>
       <div className="debrief-grid"><div className="debrief-card"><span className="eyebrow">WHAT YOU COVERED</span><CoverageAnalysis score={score} /></div><div className="debrief-card"><span className="eyebrow">CASE TEACHING POINT</span><h2>Connect the pattern</h2><p>{feedback?.teachingPoint}</p><p>{feedback?.teachingCaveat}</p></div></div>
       {feedback && <div className="ai-feedback"><span className="eyebrow">AI COMMENT</span><p>{feedback.personalizedFeedback}</p></div>}
-      <div className="your-work"><span className="eyebrow">YOUR DECISION</span><p><strong>Preferred diagnosis:</strong> {finalDiagnosis || "Not recorded"}</p><p><strong>Clinical note:</strong> {note || "Not recorded"}</p><p><strong>Management:</strong> {management || "Not recorded"}</p></div>
+      <div className="your-work"><span className="eyebrow">YOUR DECISION</span><p><strong>Preferred diagnosis:</strong> {reviewedDecision.finalDiagnosis || "Not recorded"}</p><p><strong>Clinical note:</strong> {reviewedDecision.note || "Not recorded"}</p><p><strong>Management:</strong> {reviewedDecision.management || "Not recorded"}</p></div>
       <div className="stage-footer"><WorkflowAction caption="Review" label="Decision" aria-label="← Review decision" tone="secondary" direction="back" onClick={() => setPhase("investigations")} /><WorkflowAction caption="Try the case" label="Again" aria-label="Try the case again" onClick={() => caseData && startCase(caseData.id)} /></div>
     </>;
   }
 
   const progress = <ProgressPanel phase={phase} />;
-  const contentWithError = <div className="stage-content" key={phase}>{apiError && <div className="api-error" role="alert">{apiError}</div>}{content}<PrototypeState state={state} /></div>;
+  const contentWithError = <div className="stage-content" key={phase}>{apiError && <div className="api-error" role="alert">{apiError}</div>}{content}{showDiagnostics && <PrototypeState state={state} />}</div>;
   const patient = caseData ? <PatientContext caseData={caseData} /> : null;
 
   return <div className="prototype-root">
@@ -328,7 +394,7 @@ export function ConsultationPrototype() {
                   <div className="dossier-intro"><div><h1 ref={mainHeadingRef} tabIndex={-1}>Case library<span className="library-count">{cases.length} cases</span></h1><p>Select a fictional case and work through the consultation in stages.</p></div></div>
                   {apiError && <div className="api-error" role="alert">{apiError}</div>}
                   <div className="dossier-layout"><aside className="case-index" aria-label="Patient index">
-        <div className="case-dossier-strip focus-browse" onPointerEnter={syncCaseStrip} onFocusCapture={syncCaseStrip}><span className="case-dossier-strip-label">SELECT A CASE</span><button className="case-strip-arrow" data-direction="previous" type="button" aria-label="Previous cases" disabled={!caseStripBounds.left} onClick={() => moveCaseStrip(-1)}><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m12 4-6 6 6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></button><div className="case-dossier-tabs" aria-label="Choose a case" ref={caseStripRef} onScroll={animateCaseStrip}>{cases.map((item, index) => <button className={`case-dossier-tab ${item.id === selectedCase.id ? "active" : ""}`} type="button" key={item.id} aria-pressed={item.id === selectedCase.id} onClick={() => setSelectedCaseId(item.id)} aria-label={`${String(index + 1).padStart(2, "0")} ${item.name}`}><span className="case-index-number">{String(index + 1).padStart(2, "0")}</span><span>{item.name}<small>{item.species} · {item.ageYears} years</small></span><span className="case-index-chevron" aria-hidden="true">›</span></button>)}</div><button className="case-strip-arrow" data-direction="next" type="button" aria-label="Next cases" disabled={!caseStripBounds.right} onClick={() => moveCaseStrip(1)}><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m8 4 6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></button></div>
+        <div className="case-dossier-strip focus-browse" onPointerEnter={syncCaseStrip} onFocusCapture={syncCaseStrip}><span className="case-dossier-strip-label">SELECT A CASE</span><button className="case-strip-arrow" data-direction="previous" type="button" aria-label="Previous cases" disabled={!caseStripBounds.left} onClick={() => moveCaseStrip(-1)}><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m12 4-6 6 6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></button><div className="case-dossier-tabs" aria-label="Choose a case" ref={caseStripRef} onScroll={animateCaseStrip}>{cases.map((item, index) => <button className={`case-dossier-tab ${item.id === selectedCase.id ? "active" : ""}`} type="button" key={item.id} aria-pressed={item.id === selectedCase.id} disabled={busy} onClick={() => setSelectedCaseId(item.id)} aria-label={`${String(index + 1).padStart(2, "0")} ${item.name}`}><span className="case-index-number">{String(index + 1).padStart(2, "0")}</span><span>{item.name}<small>{item.species} · {item.ageYears} years</small></span><span className="case-index-chevron" aria-hidden="true">›</span></button>)}</div><button className="case-strip-arrow" data-direction="next" type="button" aria-label="Next cases" disabled={!caseStripBounds.right} onClick={() => moveCaseStrip(1)}><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m8 4 6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></button></div>
 
                     </aside><section className="case-dossier" aria-label="Selected case dossier"><div className="case-dossier-content" key={selectedCase.id}>
                       <div className="case-record-heading record-signature">
@@ -346,7 +412,7 @@ export function ConsultationPrototype() {
                           <div className="case-dossier-action">
                             <WorkflowAction caption={busy ? undefined : "Begin"} label={busy ? "Opening…" : "Consultation"} disabled={busy} aria-busy={busy} aria-label={`Start consultation with ${selectedCase.name}`} onClick={() => startCase(selectedCase.id)} />
 
-                </div><p className="content-caveat">Fictional, unreviewed teaching content · Work stays in this tab</p><details className="dossier-guide"><summary>Consultation steps</summary><ol><li><span>01</span>Ask the owner</li><li><span>02</span>List differentials</li><li><span>03</span>Review examination</li><li><span>04</span>Choose investigations</li><li><span>05</span>Review feedback</li></ol></details></div>
+                </div><p className="content-caveat">Fictional, unreviewed cases for practice. Questions and written work are sent to the course AI service for responses and feedback.</p><details className="dossier-guide"><summary>Consultation steps</summary><ol><li><span>01</span>Ask the owner</li><li><span>02</span>List differentials</li><li><span>03</span>Review examination</li><li><span>04</span>Choose investigations</li><li><span>05</span>Review feedback</li></ol></details></div>
 
                     </div>
                   </section></div>

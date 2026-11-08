@@ -1,5 +1,6 @@
 """Run the Python prototype API and Next.js frontend with one command."""
 
+import argparse
 from pathlib import Path
 import os
 import signal
@@ -10,9 +11,18 @@ from threading import Thread
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from backend.server import create_server  # noqa: E402
+from scripts.product import load_environment  # noqa: E402
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--production", action="store_true", help="Serve the existing Next.js build")
+    parser.add_argument("--text-only", action="store_true", help="Hide microphone and audio controls")
+    args = parser.parse_args()
+    if os.environ.get("VETSIM_LOAD_ENV") != "0":
+        load_environment()
+    if args.text_only:
+        os.environ["VETSIM_VOICE_ENABLED"] = "0"
     api_port = int(os.environ.get("VETSIM_API_PORT", "8000"))
     frontend_port = os.environ.get("VETSIM_FRONTEND_PORT", "3000")
     server = create_server(port=api_port)
@@ -20,7 +30,7 @@ def main():
     thread.start()
     next_bin = ROOT / "node_modules" / ".bin" / "next"
     frontend = subprocess.Popen(
-        [str(next_bin), "dev", "--hostname", "127.0.0.1", "--port", frontend_port],
+        [str(next_bin), "start" if args.production else "dev", "--hostname", "127.0.0.1", "--port", frontend_port],
         cwd=ROOT,
     )
 

@@ -13,7 +13,7 @@ export function CoverageAnalysis({ score }: { score: Score }) {
   return <>
     <ul>{score.indicators.map((indicator) => <li className={indicator.met ? "yes" : "no"} key={indicator.label}>
       <div className="coverage-point">
-        <strong>{indicator.label}</strong>
+        <strong>{indicator.label}</strong><small className="coverage-status">{indicator.met ? "Met" : "Still to cover"}</small>
         {indicator.analysis && <p>{indicator.analysis}</p>}
         {indicator.evidence?.map((evidence, index) => <blockquote key={`${evidence.source}-${index}`}>
           <p>“{evidence.quote}”</p><cite>{sourceLabel(evidence.source)}</cite>

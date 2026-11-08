@@ -25,7 +25,7 @@ Derived from existing synthetic case VET-SYN-023, version 1, family VET-FAM-012,
   "ageYears": 0.5,
   "sex": "intact male",
   "presentingConcern": "Bloody diarrhoea and lethargy",
-  "openingStatement": "I'm worried about Buster because of bloody diarrhoea and lethargy.",
+  "openingStatement": "I saw blood in Buster's diarrhoea, and he's really low on energy.",
   "suggestedQuestions": [
     "When did this start?",
     "What changes have you observed in Buster?",

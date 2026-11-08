@@ -25,7 +25,7 @@ Derived from existing synthetic case VET-SYN-003, version 1, family VET-FAM-002,
   "ageYears": 3.0,
   "sex": "spayed female",
   "presentingConcern": "Persistent itchy paws",
-  "openingStatement": "I'm worried about Poppy because of persistent itchy paws.",
+  "openingStatement": "It's Poppy's paws. They keep getting itchy, and she keeps licking her feet.",
   "suggestedQuestions": [
     "When did this start?",
     "What changes have you observed in Poppy?",

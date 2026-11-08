@@ -25,7 +25,7 @@ Derived from existing synthetic case VET-SYN-079, version 1, family VET-FAM-040,
   "ageYears": 11.0,
   "sex": "spayed female",
   "presentingConcern": "Reduced appetite and hiding",
-  "openingStatement": "I'm worried about Penny because of reduced appetite and hiding.",
+  "openingStatement": "Penny's barely eating, and she's been hiding. I'm worried about her.",
   "suggestedQuestions": [
     "When did this start?",
     "What changes have you observed in Penny?",

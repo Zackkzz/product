@@ -1,11 +1,11 @@
 [project]
 name = "vetsim-backend"
 version = "0.1.0"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dependencies = []
 
 [dependency-groups]
-dev = ["pytest>=8.4,<9"]
+dev = ["pytest>=9.0.3,<10"]
 
 [tool.uv]
 package = false

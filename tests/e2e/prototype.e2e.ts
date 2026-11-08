@@ -137,13 +137,13 @@ for (const stage of ['history', 'differentials', 'examination', 'investigations'
 }
 
 test('LLM outage shows an error and retains the question for retry', async ({ page }) => {
-  await page.route('**/api/owner', (route) => route.fulfill({ status: 503, json: { error: 'LLM offline' } }));
+  await page.route('**/api/owner', (route) => route.fulfill({ status: 503, json: { error: 'The course AI budget is exhausted. Contact the demo organiser for access.', code: 'gateway_budget' } }));
   await page.goto('/prototype');
   await page.getByRole('button', { name: 'Start consultation with Molly' }).click();
   const input = page.getByRole('textbox', { name: "Question for Molly's owner" });
   await input.fill('When did it start?');
   await page.getByRole('button', { name: /Send/ }).click();
-  await expect(page.locator('.api-error')).toContainText('The owner could not respond. Please try again.');
+  await expect(page.locator('.api-error')).toContainText('The course AI budget is exhausted.');
   await expect(input).toHaveValue('When did it start?');
   await expect(page.getByText('0 questions asked')).toBeVisible();
   await expect(page.locator('.message')).toHaveCount(1);
@@ -194,9 +194,7 @@ test('returning home ignores a late owner response', async ({ page }) => {
   await page.getByRole('button', { name: '02 Archie' }).click();
   await page.getByRole('button', { name: 'Start consultation with Archie' }).click();
   await expect(page.getByRole('heading', { name: 'Talk with Archie’s owner' })).toBeVisible();
-  const returned = page.waitForResponse('**/api/owner');
   respond?.();
-  await returned;
   await expect(page.locator('.conversation')).not.toContainText('Late Molly response');
   await expect(page.getByText('0 questions asked')).toBeVisible();
 });
@@ -535,6 +533,8 @@ for (const width of [390, 1440]) {
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Mute owner audio', exact: true })).toBeFocused();
     await page.keyboard.press('Tab');
+    await expect(page.getByRole('log', { name: 'Owner conversation' })).toBeFocused();
+    await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Play owner reply 1', exact: true })).toBeFocused();
     await page.getByRole('button', { name: /Continue to differentials/ }).focus();
     await page.keyboard.press('Enter');
@@ -702,9 +702,7 @@ for (const width of [390, 1440]) {
     await page.getByRole('button', { name: 'Main page' }).click();
     await page.getByRole('button', { name: /02 Archie/ }).click();
     await page.getByRole('button', { name: 'Start consultation with Archie' }).click();
-    const response = page.waitForResponse('**/api/owner');
     release();
-    await response;
     await expect(page.locator('.conversation')).not.toContainText('About three weeks ago.');
     await expect(page.locator('.owner-thinking')).toHaveCount(0);
     await expect(page.locator('.pending-student')).toHaveCount(0);
@@ -772,7 +770,9 @@ for (const width of [390, 1440]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const submitted = page.waitForRequest('**/api/debrief');
     await page.getByRole('button', { name: /Finish case/ }).click();
-    expect((await submitted).postDataJSON().selectedTests).toEqual(['glucose', 'urinalysis', 'cbc']);
+    const payload = (await submitted).postDataJSON();
+    expect(payload.attemptId).toEqual(expect.any(String));
+    expect(payload.selectedTests).toBeUndefined();
     await expect(page.getByRole('heading', { name: 'Review', exact: true })).toBeVisible();
   });
 }
@@ -834,3 +834,35 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole('textbox', { name: 'Possible diagnosis', exact: true })).toHaveValue('Hyperadrenocorticism');
   });
 }
+
+test('a pending owner turn preserves the next draft and sends no client transcript', async ({ page }) => {
+  let release!: () => void;
+  await page.route('**/api/owner', async (route) => {
+    await new Promise<void>((resolve) => { release = resolve; });
+    await route.fulfill({ json: { reply: 'About three weeks ago.', source: 'scx' } });
+  });
+  await page.goto('/prototype');
+  await page.getByRole('button', { name: 'Start consultation with Molly' }).click();
+  const input = page.getByRole('textbox', { name: "Question for Molly's owner" });
+  await input.fill('When did this start?');
+  const outgoing = page.waitForRequest('**/api/owner');
+  await input.press('Enter');
+  const payload = (await outgoing).postDataJSON();
+  expect(payload.attemptId).toEqual(expect.any(String));
+  expect(payload.history).toBeUndefined();
+  await expect(page.getByText('Thinking…')).toBeVisible();
+  await input.fill('Have you noticed any changes in her appetite?');
+  release();
+  await expect(page.getByText('1 question asked')).toBeVisible();
+  await expect(input).toHaveValue('Have you noticed any changes in her appetite?');
+});
+
+test('an unavailable library can be retried without a reload', async ({ page }) => {
+  let available = false;
+  await page.route('**/api/cases', (route) => available ? route.continue() : route.fulfill({ status: 503 }));
+  await page.goto('/prototype');
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('The case library could not load.');
+  available = true;
+  await page.getByRole('button', { name: 'Reload case library' }).click();
+  await expect(page.getByRole('heading', { name: /Case library/ })).toBeVisible();
+});
