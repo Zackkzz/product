@@ -5,7 +5,7 @@ function ForwardArrow() {
 }
 
 /** The public entrance is independent of the case API, so case-service failures cannot hide it. */
-export function VetsimEntrance() {
+export function VetTutorEntrance() {
   return (
     <div className="entrance">
       <a className="entrance-skip" href="#entrance-heading">Skip to main content</a>
@@ -14,9 +14,9 @@ export function VetsimEntrance() {
           <img src="/illustrations/entrance-clinic.webp" alt="" width="1536" height="1024" fetchPriority="high" />
         </div>
         <header className="entrance-header">
-          <Link className="entrance-logo" href="/" aria-label="VetSim home">
+          <Link className="entrance-logo" href="/" aria-label="VetTutor home">
             <svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" fill="none"><path d="M12 3h8v9h9v8h-9v9h-8v-9H3v-8h9V3Z" stroke="currentColor" strokeWidth="2.3" strokeLinejoin="round" /></svg>
-            <span>vetsim</span>
+            <span>VetTutor</span>
           </Link>
           <nav aria-label="Main navigation"><a href="#how-it-works">How it works</a><Link href="/prototype">Case library</Link></nav>
         </header>
@@ -38,7 +38,7 @@ export function VetsimEntrance() {
           <div><dt>Follow your reasoning</dt><dd>Record differentials, review examination findings and choose investigations before making your clinical decision.</dd></div>
           <div><dt>Make room for reflection</dt><dd>Review formative feedback alongside your own reasoning, then return to the library to explore another case.</dd></div>
         </dl>
-        <div className="entrance-guide-close"><p>Fictional, unreviewed teaching content.<br />Questions and written work are sent to the course AI service. Microphone audio is processed by VetSim’s voice service.</p><Link className="entrance-action" href="/prototype">Explore cases<ForwardArrow /></Link></div>
+        <div className="entrance-guide-close"><p>Fictional, unreviewed teaching content.<br />Questions and written work are sent to the course AI service. Microphone audio is processed by VetTutor’s voice service.</p><Link className="entrance-action" href="/prototype">Explore cases<ForwardArrow /></Link></div>
       </section>
     </div>
   );

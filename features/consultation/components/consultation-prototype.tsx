@@ -20,9 +20,9 @@ const emptyScore: Score = { total: 0, max: 5, indicators: [] };
 
 function Logo() {
   return (
-    <div className="logo-lockup" aria-label="VetSim">
+    <div className="logo-lockup" aria-label="VetTutor">
       <span className="logo-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5V4Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg></span>
-      <span>vet<span className="logo-accent">sim</span><small>Clinical practice</small></span>
+      <span>Vet<span className="logo-accent">Tutor</span><small>Clinical practice</small></span>
     </div>
   );
 }

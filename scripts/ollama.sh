@@ -59,7 +59,7 @@ fi
 echo "Loading $model..."
 ollama run "$model" "" --keepalive 30m </dev/null
 echo "Ready: $model is available for standalone Ollama experiments at http://$OLLAMA_HOST."
-echo "VetSim consultations use the configured course LiteLLM gateway."
+echo "VetTutor consultations use the configured course LiteLLM gateway."
 
 if [[ -n "$server_pid" ]]; then
   echo "Press Ctrl+C to stop this Ollama server."

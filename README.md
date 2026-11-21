@@ -1,4 +1,4 @@
-# VetSim
+# VetTutor
 
 A veterinary clinical consultation prototype: interview a fictional owner, record differentials, inspect fixed examination and investigation findings, and review formative feedback.
 
@@ -21,7 +21,7 @@ Start the text-only simulator:
 npm run product:text
 ```
 
-Open [VetSim](http://127.0.0.1:3000/) and choose **Explore cases** to enter the [case library](http://127.0.0.1:3000/prototype). `npm run frontend` starts only Next.js. See [HYBRID.md](docs/HYBRID.md) for model settings, local speech setup, commands and runtime boundaries. `npm run product` loads `.env.local`; exported variables take precedence. Voice model downloads happen only during `voice:setup`. Questions and written work are sent to the course gateway for inference. Microphone audio is processed by the separate voice service.
+Open [VetTutor](http://127.0.0.1:3000/) and choose **Explore cases** to enter the [case library](http://127.0.0.1:3000/prototype). `npm run frontend` starts only Next.js. See [HYBRID.md](docs/HYBRID.md) for model settings, local speech setup, commands and runtime boundaries. `npm run product` loads `.env.local`; exported variables take precedence. Voice model downloads happen only during `voice:setup`. Questions and written work are sent to the course gateway for inference. Microphone audio is processed by the separate voice service.
 
 For an Apple Silicon voice rehearsal, run `npm run voice:setup` and then
 `npm run product`. For a presentation using the optimized build, run

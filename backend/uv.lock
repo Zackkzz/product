@@ -159,7 +159,7 @@ wheels = [
 ]
 
 [[package]]
-name = "vetsim-backend"
+name = "vettutor-backend"
 version = "0.1.0"
 source = { virtual = "." }
 

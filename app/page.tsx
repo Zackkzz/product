@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { VetsimEntrance } from "@/features/entrance/components/vetsim-entrance";
+import { VetTutorEntrance } from "@/features/entrance/components/vettutor-entrance";
 
 export const metadata: Metadata = {
-  title: "VetSim — practise the consultation",
+  title: "VetTutor — practise the consultation",
   description: "Practise veterinary consultations with fictional cases, owner conversations, staged findings and formative feedback.",
 };
 
 export default function Home() {
-  return <VetsimEntrance />;
+  return <VetTutorEntrance />;
 }

@@ -10,6 +10,8 @@ for (const width of [390, 1440]) {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto("/");
+    await expect(page).toHaveTitle("VetTutor — practise the consultation");
+    await expect(page.getByRole("link", { name: "VetTutor home", exact: true })).toHaveText("VetTutor");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Practise the conversation.Care for the patient.");
     await expect(page.getByRole("link", { name: "Explore cases", exact: true }).first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
@@ -17,6 +19,10 @@ for (const width of [390, 1440]) {
     await page.screenshot({ path: `test-results/entrance-${width}.png` });
     await page.getByRole("link", { name: "Explore cases", exact: true }).first().click();
     await expect(page).toHaveURL(/\/prototype$/);
+    await expect(page).toHaveTitle("VetTutor — clinical consultation prototype");
+    const libraryBrand = page.locator(".topbar .logo-lockup");
+    await expect(libraryBrand).toHaveAttribute("aria-label", "VetTutor");
+    await expect(libraryBrand).toContainText("VetTutor");
     await expect(page.getByRole("button", { name: "Start consultation with Molly" })).toBeVisible();
     await expect(page.locator(".entrance-background")).toHaveCount(0);
     expect(errors).toEqual([]);

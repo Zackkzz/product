@@ -1,5 +1,5 @@
 {
-  "name": "vet-clinical-simulator-prototype",
+  "name": "vettutor",
   "private": true,
   "scripts": {
     "product": "uv run --project backend --locked python scripts/product.py",

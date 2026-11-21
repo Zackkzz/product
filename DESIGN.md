@@ -1,5 +1,5 @@
 ---
-"name": "VetSim — Ivory Library and Clinical Workspace"
+"name": "VetTutor — Ivory Library and Clinical Workspace"
 "description": "A restrained clinical workspace for staged veterinary consultation practice."
 "colors":
   "entrance-ink": "#122b3f"
@@ -190,13 +190,13 @@
     "padding": "14px 16px"
 ---
 
-# Design System: VetSim — Ivory Library and Clinical Workspace
+# Design System: VetTutor — Ivory Library and Clinical Workspace
 
 ## Overview
 
 **Creative North Star: "Casebook and Conversation"**
 
-VetSim opens with an ink-navy pixel-art clinic entrance at `/`, then pairs a playful ivory case library with a legible clinical consultation workspace at `/prototype`. The library uses the user-selected visual-novel composition, ivory and white surfaces, navy controls, and an owner-dialogue opening. The consultation preserves white working surfaces, blue-gray context, and the selected rounded composer. It supports reading case information and recording clinical reasoning through a consistent, restrained control vocabulary.
+VetTutor opens with an ink-navy pixel-art clinic entrance at `/`, then pairs a playful ivory case library with a legible clinical consultation workspace at `/prototype`. The library uses the user-selected visual-novel composition, ivory and white surfaces, navy controls, and an owner-dialogue opening. The consultation preserves white working surfaces, blue-gray context, and the selected rounded composer. It supports reading case information and recording clinical reasoning through a consistent, restrained control vocabulary.
 
 The hierarchy comes from spacing, type, borders, and selection states. Compact labels support larger patient names and stage headings; clinical information remains the visual priority. This document records the implemented web UI. The newer Figma conversation layouts remain design concepts until implemented.
 
@@ -209,7 +209,7 @@ The public entrance uses a static 2D pixel-art neighbourhood veterinary clinic a
 - Flat panels, subtle dividers, and restrained selection fills.
 - A pill-shaped chat field with microphone and a separate circular send action.
 
-Source of truth: [implemented styles](app/styles.css), [consultation UI](features/consultation/components/consultation-prototype.tsx), [progress navigation](features/consultation/components/progress-panel.tsx), and [patient context](features/consultation/components/patient-context.tsx). The entrance is implemented in [entrance UI](features/entrance/components/vetsim-entrance.tsx), [entrance styles](features/entrance/entrance.css); its selected composition remains scoped by the [surface contract](.impeccable/surfaces/app-page-tsx.md). Product facts belong in [PRODUCT.md](PRODUCT.md). Token values in the frontmatter are normative; prose explains their use.
+Source of truth: [implemented styles](app/styles.css), [consultation UI](features/consultation/components/consultation-prototype.tsx), [progress navigation](features/consultation/components/progress-panel.tsx), and [patient context](features/consultation/components/patient-context.tsx). The entrance is implemented in [entrance UI](features/entrance/components/vettutor-entrance.tsx), [entrance styles](features/entrance/entrance.css); its selected composition remains scoped by the [surface contract](.impeccable/surfaces/app-page-tsx.md). Product facts belong in [PRODUCT.md](PRODUCT.md). Token values in the frontmatter are normative; prose explains their use.
 
 ## Colors
 

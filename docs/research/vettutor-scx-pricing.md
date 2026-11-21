@@ -1,4 +1,4 @@
-# SCX pricing verification for VetSim
+# SCX pricing verification for VetTutor
 
 Checked 4 November 2026 against the official public website and its live pricing UI.
 
@@ -11,7 +11,7 @@ Checked 4 November 2026 against the official public website and its live pricing
 
 Sources: [SCX pricing](https://scx.ai/pricing), [GPT-OSS detail](https://scx.ai/models/gpt-oss-120b), [Gemma detail](https://scx.ai/models/gemma-4-31b-it). The live page's currency control showed USD selected. Search filtering was used to inspect GPT-OSS rather than infer its rates from unrelated rows. Both detail pages describe text output rather than speech generation. A priced remote text pipeline therefore does not replace Kokoro synthesis.
 
-No model-specific input/output USD or AUD unit rate for these two models could be verified on these official pages at this check. Do not label third-party aggregator numbers as current SCX-published prices. Obtain a quotation or account/gateway rate card before estimating an actual bill. VetSim uses a course LiteLLM gateway; public direct-provider prices, if supplied later, are a retail scenario rather than proof of the course account's charges.
+No model-specific input/output USD or AUD unit rate for these two models could be verified on these official pages at this check. Do not label third-party aggregator numbers as current SCX-published prices. Obtain a quotation or account/gateway rate card before estimating an actual bill. VetTutor uses a course LiteLLM gateway; public direct-provider prices, if supplied later, are a retail scenario rather than proof of the course account's charges.
 
 ## Separate official STU plan information
 
