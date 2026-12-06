@@ -2,7 +2,7 @@
 
 A veterinary clinical consultation prototype: interview a fictional owner, record differentials, inspect fixed examination and investigation findings, and review formative feedback.
 
-The current application uses a Next.js/React frontend and a Python API. The course LiteLLM gateway routes owner dialogue, coverage analysis and personalized feedback using case-specific Markdown memories. The library contains 20 fictional cases. Authentication, database persistence and clinically reviewed cases are not implemented.
+The current application uses a Next.js/React frontend and a Python API. The LiteLLM gateway routes owner dialogue, coverage analysis and personalized feedback using case-specific Markdown memories. The library contains 20 fictional cases. Authentication, database persistence and clinically reviewed cases are not implemented.
 
 ## Run locally
 
